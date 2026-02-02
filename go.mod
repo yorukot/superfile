@@ -28,6 +28,8 @@ require (
 require github.com/charmbracelet/lipgloss v0.10.0 // indirect
 
 require (
+	filippo.io/age v1.3.1 // indirect
+	filippo.io/hpke v0.4.0 // indirect
 	github.com/Unpackerr/iso9660 v0.0.3 // indirect
 	github.com/cavaliergopher/cpio v1.0.1 // indirect
 	github.com/cavaliergopher/rpm v1.3.0 // indirect
