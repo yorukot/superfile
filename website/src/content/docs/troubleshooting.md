@@ -32,7 +32,7 @@ superfile only uses Kitty graphics or Sixel in [supported terminals](/getting-st
 
 ## Image previews are blank
 
-Windows Terminal versions before 1.22 don't support Sixel, so the image area stays empty. Update Windows Terminal, or set [`image_renderer = "ansi"`](/configure/superfile-config#image_renderer).
+If you set [`image_renderer`](/configure/superfile-config#image_renderer) to `"sixel"` or `"kitty"` and the image area stays empty, your terminal doesn't support that method. For example, Windows Terminal versions before 1.22 don't support Sixel. Set `image_renderer` to `"auto"` or `"ansi"`.
 
 ## Images look broken or leave marks behind
 

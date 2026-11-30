@@ -4,13 +4,18 @@ import (
 	"bytes"
 	"fmt"
 	"image"
+	"log/slog"
 	"math"
 	"os"
+	"slices"
 	"strings"
+	"sync/atomic"
 
 	"github.com/charmbracelet/x/ansi"
 	"github.com/charmbracelet/x/ansi/sixel"
 	"github.com/disintegration/imaging"
+
+	"github.com/yorukot/superfile/src/internal/common"
 )
 
 // Sixel images are drawn in pixels at the cursor position, outside of the
@@ -69,14 +74,32 @@ func (s *SixelImage) Placement(originX, originY int) string {
 		ansi.RestoreCursor
 }
 
-// isSixelCapable reports whether the terminal is known to support Sixel.
-// Only Windows Terminal is detected for now; other terminals can use the
-// image_renderer config option.
-//
-// WT_SESSION is inherited by everything started from a Windows Terminal tab,
-// so it is ignored inside a multiplexer or another terminal (which sets
-// TERM_PROGRAM; Windows Terminal doesn't). Those may not pass Sixel through.
+// sixelSupported is true once the terminal has reported Sixel support in its
+// reply to a primary device attributes (DA1) query. Written from the Bubble
+// Tea event loop and read by preview goroutines.
+var sixelSupported atomic.Bool //nolint:gochecknoglobals // a property of the terminal, like isKittyCapable's environment
+
+// da1SixelAttribute is the DA1 attribute that means Sixel graphics.
+const da1SixelAttribute = 4
+
+// isSixelCapable reports whether the terminal is known to support Sixel:
+// it is a Sixel candidate and it reported Sixel support in its DA1 reply.
 func isSixelCapable() bool {
+	return isSixelCandidate() && sixelSupported.Load()
+}
+
+// isSixelCandidate reports whether the terminal may support Sixel, before
+// asking it. Only Windows Terminal is detected for now; other terminals can
+// use the image_renderer config option.
+//
+// WT_SESSION is set by every Windows Terminal version, including those
+// before 1.22 without Sixel, so the terminal is also asked (see
+// ShouldQuerySixelSupport). WT_SESSION is also inherited by everything
+// started from a Windows Terminal tab. A program that inherits it may answer
+// the query itself (and say no), but a multiplexer or another terminal
+// (which sets TERM_PROGRAM; Windows Terminal doesn't) may answer for Windows
+// Terminal and still not pass Sixel through, so it is ignored there.
+func isSixelCandidate() bool {
 	if !isWindowsTerminal() {
 		return false
 	}
@@ -86,6 +109,24 @@ func isSixelCapable() bool {
 		}
 	}
 	return true
+}
+
+// ShouldQuerySixelSupport reports whether the image renderer is detected
+// automatically and depends on the terminal's answer to a DA1 query
+// (ansi.RequestPrimaryDeviceAttributes). Until the answer arrives, Sixel is
+// not used.
+func ShouldQuerySixelSupport() bool {
+	return isAutoRenderer(common.Config.ImageRenderer) && !isKittyCapable() && isSixelCandidate()
+}
+
+// SetSixelSupport records the attributes from the terminal's DA1 reply. It
+// returns true if Sixel just became available, so the preview should be
+// rendered again.
+func SetSixelSupport(attrs []int) bool {
+	supported := slices.Contains(attrs, da1SixelAttribute)
+	wasSupported := sixelSupported.Swap(supported)
+	slog.Debug("Terminal primary device attributes", "attrs", attrs, "sixel", supported)
+	return supported && !wasSupported
 }
 
 func isWindowsTerminal() bool {
@@ -138,8 +179,8 @@ func (p *ImagePreviewer) renderWithSixel(img image.Image, maxWidth, maxHeight in
 
 	result := &SixelImage{
 		DCS:     ansi.SixelGraphics(sixelAspectDefault, sixelTransparentBG, sixelGridSizeUnused, payload.Bytes()),
-		OffsetX: (maxWidth - cols) / centerDivisor,
-		OffsetY: (maxHeight - rows) / centerDivisor,
+		OffsetX: (maxWidth - cols) / common.CenterDivisor,
+		OffsetY: (maxHeight - rows) / common.CenterDivisor,
 		Cols:    cols,
 		Rows:    rows,
 	}

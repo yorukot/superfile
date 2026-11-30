@@ -154,8 +154,3 @@ func buildKittyPlaceholders(imgID int, cols, rows int) string {
 	}
 	return buf.String()
 }
-
-// IsKittyCapable checks if the terminal supports Kitty graphics protocol
-func (p *ImagePreviewer) IsKittyCapable() bool {
-	return isKittyCapable()
-}

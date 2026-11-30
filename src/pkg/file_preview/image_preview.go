@@ -24,14 +24,6 @@ const (
 	RendererSixel
 )
 
-// Values of the image_renderer config option ("" or "auto" means detect).
-// Validated in common.ValidateConfig.
-const (
-	ImageRendererConfigKitty = "kitty"
-	ImageRendererConfigSixel = "sixel"
-	ImageRendererConfigANSI  = "ansi"
-)
-
 func (f ImageRenderer) String() string {
 	switch f {
 	case RendererANSI:
@@ -94,13 +86,20 @@ func (p *ImagePreviewer) SelectedRenderer() ImageRenderer {
 	return selectRenderer(common.Config.ImageRenderer, isKittyCapable(), isSixelCapable())
 }
 
+// isAutoRenderer reports whether the image_renderer config value means
+// detecting the renderer automatically.
+func isAutoRenderer(configValue string) bool {
+	value := strings.ToLower(configValue)
+	return value == "" || value == common.ImageRendererAuto
+}
+
 func selectRenderer(configValue string, kittyCapable, sixelCapable bool) ImageRenderer {
 	switch strings.ToLower(configValue) {
-	case ImageRendererConfigKitty:
+	case common.ImageRendererKitty:
 		return RendererKitty
-	case ImageRendererConfigSixel:
+	case common.ImageRendererSixel:
 		return RendererSixel
-	case ImageRendererConfigANSI:
+	case common.ImageRendererANSI:
 		return RendererANSI
 	}
 	if kittyCapable {

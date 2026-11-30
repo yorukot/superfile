@@ -86,7 +86,7 @@ func ValidateConfig(c *ConfigType) error {
 	}
 
 	switch strings.ToLower(c.ImageRenderer) {
-	case "", "auto", "kitty", "sixel", "ansi":
+	case "", ImageRendererAuto, ImageRendererKitty, ImageRendererSixel, ImageRendererANSI:
 	default:
 		return errors.New(LoadConfigError("image_renderer",
 			"Image renderer must be one of: auto, kitty, sixel, ansi."))

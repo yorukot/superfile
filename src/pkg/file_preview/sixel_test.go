@@ -49,23 +49,88 @@ func TestSelectRenderer(t *testing.T) {
 	}
 }
 
-func TestIsSixelCapable(t *testing.T) {
-	inherited := []string{"TERM_PROGRAM", "TMUX", "STY", "ZELLIJ"}
-	for _, env := range inherited {
+// clearTerminalEnv unsets the environment variables used to detect the
+// terminal, so tests don't depend on the terminal running them.
+func clearTerminalEnv(t *testing.T) {
+	t.Helper()
+	for _, env := range []string{"WT_SESSION", "TERM", "TERM_PROGRAM", "TMUX", "STY", "ZELLIJ"} {
 		t.Setenv(env, "")
 	}
+}
 
-	t.Setenv("WT_SESSION", "")
-	assert.False(t, isSixelCapable())
+// resetSixelSupport forgets any DA1 reply recorded by an earlier test.
+func resetSixelSupport(t *testing.T) {
+	t.Helper()
+	sixelSupported.Store(false)
+	t.Cleanup(func() { sixelSupported.Store(false) })
+}
+
+func TestIsSixelCandidate(t *testing.T) {
+	clearTerminalEnv(t)
+
+	assert.False(t, isSixelCandidate())
 	t.Setenv("WT_SESSION", "0f6a2a1e-0000-0000-0000-000000000000")
-	assert.True(t, isSixelCapable())
+	assert.True(t, isSixelCandidate())
 
 	// WT_SESSION is inherited by multiplexers and terminals started from
 	// Windows Terminal, which may not pass Sixel through.
-	for _, env := range inherited {
+	for _, env := range []string{"TERM_PROGRAM", "TMUX", "STY", "ZELLIJ"} {
 		t.Run(env, func(t *testing.T) {
 			t.Setenv(env, "set")
-			assert.False(t, isSixelCapable())
+			assert.False(t, isSixelCandidate())
+		})
+	}
+}
+
+func TestSixelSupportFromDA1(t *testing.T) {
+	clearTerminalEnv(t)
+	resetSixelSupport(t)
+	t.Setenv("WT_SESSION", "test")
+
+	assert.False(t, isSixelCapable(), "no Sixel before the terminal answers")
+
+	// Windows Terminal 1.25's reply includes 4 (Sixel).
+	assert.True(t, SetSixelSupport([]int{61, 4, 6, 7, 14, 21, 22}), "Sixel just became available")
+	assert.True(t, isSixelCapable())
+	assert.False(t, SetSixelSupport([]int{61, 4, 6}), "no change, no need to render again")
+
+	// Older Windows Terminal versions, or a program that inherited
+	// WT_SESSION, answer without 4.
+	assert.False(t, SetSixelSupport([]int{61, 6, 7, 22}))
+	assert.False(t, isSixelCapable())
+
+	// A reply with Sixel doesn't count when the terminal isn't a candidate.
+	SetSixelSupport([]int{61, 4})
+	t.Setenv("TMUX", "set")
+	assert.False(t, isSixelCapable())
+}
+
+func TestShouldQuerySixelSupport(t *testing.T) {
+	oldRenderer := common.Config.ImageRenderer
+	t.Cleanup(func() { common.Config.ImageRenderer = oldRenderer })
+
+	tests := []struct {
+		name   string
+		config string
+		env    map[string]string
+		want   bool
+	}{
+		{"auto in Windows Terminal", "auto", map[string]string{"WT_SESSION": "x"}, true},
+		{"empty config means auto", "", map[string]string{"WT_SESSION": "x"}, true},
+		{"not Windows Terminal", "auto", nil, false},
+		{"Sixel forced by config", "sixel", map[string]string{"WT_SESSION": "x"}, false},
+		{"ANSI forced by config", "ansi", map[string]string{"WT_SESSION": "x"}, false},
+		{"Kitty terminal", "auto", map[string]string{"WT_SESSION": "x", "TERM": "xterm-kitty"}, false},
+		{"inside tmux", "auto", map[string]string{"WT_SESSION": "x", "TMUX": "x"}, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			clearTerminalEnv(t)
+			for k, v := range tt.env {
+				t.Setenv(k, v)
+			}
+			common.Config.ImageRenderer = tt.config
+			assert.Equal(t, tt.want, ShouldQuerySixelSupport())
 		})
 	}
 }

@@ -18,6 +18,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/barasher/go-exiftool"
+	uv "github.com/charmbracelet/ultraviolet"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/yorukot/superfile/src/internal/ui/filemodel"
 	"github.com/yorukot/superfile/src/internal/ui/filepanel"
@@ -27,6 +29,7 @@ import (
 
 	variable "github.com/yorukot/superfile/src/config"
 	zoxideui "github.com/yorukot/superfile/src/internal/ui/zoxide"
+	filepreview "github.com/yorukot/superfile/src/pkg/file_preview"
 	stringfunction "github.com/yorukot/superfile/src/pkg/string_function"
 )
 
@@ -52,9 +55,15 @@ func InitialModel(firstPanelPaths []string, firstUseCheck bool) tea.Model {
 // disk, is being done in at the creation of model of object. Right now creation of model object
 // and its initialization isn't well separated.
 func (m *model) Init() tea.Cmd {
+	var sixelQueryCmd tea.Cmd
+	if filepreview.ShouldQuerySixelSupport() {
+		// The reply arrives as a uv.PrimaryDeviceAttributesEvent.
+		sixelQueryCmd = tea.Raw(ansi.RequestPrimaryDeviceAttributes)
+	}
 	return tea.Batch(
 		textinput.Blink, // Assuming textinput.Blink is a valid command
 		processCmdToTeaCmd(m.processBarModel.GetListenCmd()),
+		sixelQueryCmd,
 	)
 }
 
@@ -65,6 +74,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	var sidebarCmd, inputCmd, updateCmd, panelCmd,
 		metadataCmd, filePreviewCmd, helpMenuCmd, resizeCmd tea.Cmd
+	forcePreviewRender := false
 
 	// These are above the key message handing to prevent issues with firstKeyInput
 	// if someone presses `/` to focus to searchBar, searchBar will otherwise
@@ -85,6 +95,11 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		updateCmd = m.fileModel.HandleSixelDraw(msg)
 	case tea.RawMsg:
 		updateCmd = m.fileModel.HandleSixelRaw(msg)
+	case uv.PrimaryDeviceAttributesEvent:
+		// Reply to the DA1 query sent in Init. An image shown before it
+		// arrived used ANSI, so render the preview again if Sixel is now
+		// available.
+		forcePreviewRender = filepreview.SetSixelSupport(msg)
 	case tea.MouseMsg:
 		m.handleMouseMsg(msg)
 	case tea.KeyPressMsg:
@@ -113,7 +128,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	panelCmd = m.updateComponentState(msg)
 
 	m.updateModelStateAfterMsg()
-	filePreviewCmd = m.fileModel.GetFilePreviewCmd(false)
+	filePreviewCmd = m.fileModel.GetFilePreviewCmd(forcePreviewRender)
 
 	metadataCmd = m.getMetadataCmd()
 
@@ -126,7 +141,8 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 // isPreviewCovered reports whether the view currently draws something over,
 // or instead of, the preview panel: an overlay, or a full-screen warning.
-// Keep in sync with viewContent and updateRenderForOverlay.
+// Keep in sync with viewContent and updateRenderForOverlay; see
+// TestIsPreviewCoveredForEveryOverlay.
 func (m *model) isPreviewCovered() bool {
 	if !m.firstLoadingComplete ||
 		m.fullHeight < common.MinimumHeight || m.fullWidth < common.MinimumWidth ||

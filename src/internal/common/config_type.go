@@ -1,5 +1,13 @@
 package common
 
+// Values of the image_renderer config option. An empty value means auto.
+const (
+	ImageRendererAuto  = "auto"
+	ImageRendererKitty = "kitty"
+	ImageRendererSixel = "sixel"
+	ImageRendererANSI  = "ansi"
+)
+
 // Theme configuration
 type ThemeType struct {
 	// Code syntax highlight theme

@@ -8,16 +8,19 @@ import (
 )
 
 func TestValidateConfigImageRenderer(t *testing.T) {
+	// Start from the default config, so that only image_renderer can fail.
+	var base ConfigType
+	require.NoError(t, populateFromFile("../../superfile_config/config.toml", &base))
+	require.NoError(t, ValidateConfig(&base), "the default config should be valid")
+
 	for _, value := range []string{"", "auto", "kitty", "sixel", "ansi", "Sixel"} {
-		c := ConfigType{ImageRenderer: value}
-		err := ValidateConfig(&c)
-		// Other fields of the zero config may be invalid; only image_renderer matters here.
-		if err != nil {
-			assert.NotContains(t, err.Error(), "image_renderer", "value %q should be valid", value)
-		}
+		c := base
+		c.ImageRenderer = value
+		require.NoError(t, ValidateConfig(&c), "value %q should be valid", value)
 	}
 
-	c := ConfigType{ImageRenderer: "iterm"}
+	c := base
+	c.ImageRenderer = "iterm"
 	err := ValidateConfig(&c)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "image_renderer")
