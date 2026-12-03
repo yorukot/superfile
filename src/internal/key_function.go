@@ -20,9 +20,25 @@ import (
 // mainKey handles most of key commands in the regular state of the application. For
 // keys that performs actions in multiple panels, like going up or down,
 // check the state of model m and handle properly.
-// TODO: This function has grown too big. It needs to be fixed, via major
-// updates and fixes in key handling code
-func (m *model) mainKey(msg string) tea.Cmd { //nolint: gocyclo,cyclop,funlen,gocognit // See above
+// It delegates to smaller handlers grouped by what the keys do.
+func (m *model) mainKey(msg string) tea.Cmd {
+	// Each handler reports whether it matched, so the first matching hotkey still wins.
+	handlers := []func(string) (tea.Cmd, bool){
+		m.mainKeyNavigation,
+		m.mainKeyPanels,
+		m.mainKeyActions,
+		m.mainKeyModals,
+	}
+	for _, handler := range handlers {
+		if cmd, handled := handler(msg); handled {
+			return cmd
+		}
+	}
+	return m.normalAndBrowserModeKey(msg)
+}
+
+// Cursor movement and file panel switching
+func (m *model) mainKeyNavigation(msg string) (tea.Cmd, bool) {
 	switch {
 	// If move up Key is pressed, check the current state and executes
 	case slices.Contains(common.Hotkeys.ListUp, msg):
@@ -83,26 +99,35 @@ func (m *model) mainKey(msg string) tea.Cmd { //nolint: gocyclo,cyclop,funlen,go
 			m.fileModel.PreviousFilePanel()
 		}
 
+	default:
+		return nil, false
+	}
+	return nil, true
+}
+
+// File panel lifecycle and focus changes
+func (m *model) mainKeyPanels(msg string) (tea.Cmd, bool) {
+	switch {
 	case slices.Contains(common.Hotkeys.CloseFilePanel, msg):
 		cmd, err := m.fileModel.CloseFilePanel()
 		if err != nil && !errors.Is(err, filemodel.ErrMinimumPanelCount) {
 			slog.Error("unexpected error while closing new panel", "error", err)
 		}
-		return cmd
+		return cmd, true
 	case slices.Contains(common.Hotkeys.CreateNewFilePanel, msg):
 		cmd, err := m.createNewFilePanel(variable.HomeDir)
 		if err != nil && !errors.Is(err, filemodel.ErrMaximumPanelCount) {
 			slog.Error("unexpected error while creating new panel", "error", err)
 		}
-		return cmd
+		return cmd, true
 	case slices.Contains(common.Hotkeys.SplitFilePanel, msg):
 		cmd, err := m.splitPanel()
 		if err != nil && !errors.Is(err, filemodel.ErrMaximumPanelCount) {
 			slog.Error("unexpected error while splitting panel", "error", err)
 		}
-		return cmd
+		return cmd, true
 	case slices.Contains(common.Hotkeys.ToggleFilePreviewPanel, msg):
-		return m.fileModel.ToggleFilePreviewPanel()
+		return m.fileModel.ToggleFilePreviewPanel(), true
 
 	case slices.Contains(common.Hotkeys.FocusOnSidebar, msg):
 		m.focusOnSideBar()
@@ -113,9 +138,18 @@ func (m *model) mainKey(msg string) tea.Cmd { //nolint: gocyclo,cyclop,funlen,go
 	case slices.Contains(common.Hotkeys.FocusOnMetaData, msg):
 		m.focusOnMetadata()
 
+	default:
+		return nil, false
+	}
+	return nil, true
+}
+
+// File operations and view toggles
+func (m *model) mainKeyActions(msg string) (tea.Cmd, bool) {
+	switch {
 	case slices.Contains(common.Hotkeys.PasteItems, msg):
 		if m.focusPanel == nonePanelFocus {
-			return m.getPasteItemCmd()
+			return m.getPasteItemCmd(), true
 		}
 
 	case slices.Contains(common.Hotkeys.FilePanelItemCreate, msg):
@@ -129,24 +163,36 @@ func (m *model) mainKey(msg string) tea.Cmd { //nolint: gocyclo,cyclop,funlen,go
 		m.toggleDotFileController()
 
 	case slices.Contains(common.Hotkeys.ToggleFooter, msg):
-		return m.toggleFooterController()
+		return m.toggleFooterController(), true
+
+	case slices.Contains(common.Hotkeys.ToggleSidebar, msg):
+		return m.toggleSidebarController(), true
 
 	case slices.Contains(common.Hotkeys.ExtractFile, msg):
 		if m.focusPanel == nonePanelFocus {
-			return m.getExtractFileCmd()
+			return m.getExtractFileCmd(), true
 		}
 
 	case slices.Contains(common.Hotkeys.CompressFile, msg):
 		if m.focusPanel == nonePanelFocus {
-			return m.getCompressSelectedFilesCmd()
+			return m.getCompressSelectedFilesCmd(), true
 		}
 
+	default:
+		return nil, false
+	}
+	return nil, true
+}
+
+// Prompts, menus, sorting and external editor
+func (m *model) mainKeyModals(msg string) (tea.Cmd, bool) {
+	switch {
 	case slices.Contains(common.Hotkeys.OpenCommandLine, msg):
 		m.promptModal.Open(true)
 	case slices.Contains(common.Hotkeys.OpenSPFPrompt, msg):
 		m.promptModal.Open(false)
 	case slices.Contains(common.Hotkeys.OpenZoxide, msg):
-		return m.zoxideModal.Open()
+		return m.zoxideModal.Open(), true
 
 	case slices.Contains(common.Hotkeys.OpenHelpMenu, msg):
 		m.helpMenu.Open()
@@ -158,16 +204,15 @@ func (m *model) mainKey(msg string) tea.Cmd { //nolint: gocyclo,cyclop,funlen,go
 		m.getFocusedFilePanel().ToggleReverseSort()
 
 	case slices.Contains(common.Hotkeys.OpenFileWithEditor, msg):
-		return m.openFileWithEditor()
+		return m.openFileWithEditor(), true
 
 	case slices.Contains(common.Hotkeys.OpenCurrentDirectoryWithEditor, msg):
-		return m.openDirectoryWithEditor()
+		return m.openDirectoryWithEditor(), true
 
 	default:
-		return m.normalAndBrowserModeKey(msg)
+		return nil, false
 	}
-
-	return nil
+	return nil, true
 }
 
 func (m *model) normalAndBrowserModeKey(msg string) tea.Cmd {
