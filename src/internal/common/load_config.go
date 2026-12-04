@@ -46,6 +46,13 @@ func LoadConfigFile() {
 		}
 	}
 
+	// Apply CLI overrides on top of the loaded config file, before validation,
+	// so overridden values are validated together with the rest of the config.
+	if err := ApplyConfigOverrides(&Config, variable.ConfigOverrides); err != nil {
+		userMsg := fmt.Sprintf("%s%s", LipglossError, err.Error())
+		utils.PrintfAndExitf("%s\n", userMsg)
+	}
+
 	// Even if there is a missing field, we want to validate fields that are present
 	if err := ValidateConfig(&Config); err != nil {
 		// If config is incorrect we cannot continue. We need to exit
@@ -307,13 +314,9 @@ func WriteThemeFiles(content embed.FS) error {
 			return err
 		}
 
-		curThemeFile, err := os.Create(filepath.Join(variable.ThemeFolder, file.Name()))
-		if err != nil {
-			slog.Error("Error creating theme file from embed", "error", err)
-			return err
-		}
-		defer curThemeFile.Close()
-		_, err = curThemeFile.Write(src)
+		// os.WriteFile closes each file before the next one is written. A
+		// deferred Close here kept every theme file open until return.
+		err = os.WriteFile(filepath.Join(variable.ThemeFolder, file.Name()), src, utils.ConfigFilePerm)
 		if err != nil {
 			slog.Error("Error writing theme file from embed", "error", err)
 			return err

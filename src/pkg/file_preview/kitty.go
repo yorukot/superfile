@@ -21,6 +21,7 @@ func isKittyCapable() bool {
 	// tmux masks the underlying terminal through TERM/TERM_PROGRAM.
 	knownTerminals := []string{
 		"ghostty",
+		"kwi",
 		"WezTerm",
 		"iTerm2",
 		"xterm-kitty",
@@ -123,7 +124,7 @@ func (p *ImagePreviewer) renderWithKittyUsingTermCap(img image.Image, path strin
 		Columns:          dstCols,
 		Rows:             dstRows,
 		VirtualPlacement: true,
-		Quite:            kittyQuietAll,
+		Quiet:            kittyQuietAll,
 		Chunk:            true,
 	}); err != nil {
 		return nil, fmt.Errorf("failed to encode kitty graphics: %w", err)

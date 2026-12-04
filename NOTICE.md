@@ -98,8 +98,8 @@ Documentation (c) 2015 David Rook
 
 ## charm.land/bubbles/v2
 
-- Version: v2.1.0
-- License: [MIT](https://github.com/charmbracelet/bubbles/blob/v2.1.0/LICENSE)
+- Version: v2.2.1
+- License: [MIT](https://github.com/charmbracelet/bubbles/blob/v2.2.1/LICENSE)
 
 ```text
 MIT License
@@ -128,8 +128,8 @@ SOFTWARE.
 
 ## charm.land/bubbletea/v2
 
-- Version: v2.0.7
-- License: [MIT](https://github.com/charmbracelet/bubbletea/blob/v2.0.7/LICENSE)
+- Version: v2.1.2
+- License: [MIT](https://github.com/charmbracelet/bubbletea/blob/v2.1.2/LICENSE)
 
 ```text
 MIT License
@@ -158,8 +158,8 @@ SOFTWARE.
 
 ## charm.land/lipgloss/v2
 
-- Version: v2.0.3
-- License: [MIT](https://github.com/charmbracelet/lipgloss/blob/v2.0.3/LICENSE)
+- Version: v2.1.1
+- License: [MIT](https://github.com/charmbracelet/lipgloss/blob/v2.1.1/LICENSE)
 
 ```text
 MIT License
@@ -248,8 +248,8 @@ THE SOFTWARE.
 
 ## github.com/alecthomas/chroma/v2
 
-- Version: v2.26.0
-- License: [MIT](https://github.com/alecthomas/chroma/blob/v2.26.0/COPYING)
+- Version: v2.27.0
+- License: [MIT](https://github.com/alecthomas/chroma/blob/v2.27.0/COPYING)
 
 ```text
 Copyright (C) 2017 Alec Thomas
@@ -375,8 +375,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ## github.com/andybalholm/brotli
 
-- Version: v1.2.1
-- License: [MIT](https://github.com/andybalholm/brotli/blob/v1.2.1/LICENSE)
+- Version: v1.3.0
+- License: [MIT](https://github.com/andybalholm/brotli/blob/v1.3.0/LICENSE)
 
 ```text
 Copyright (c) 2009, 2010, 2013-2016 by the Brotli Authors.
@@ -398,42 +398,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
-
-```
-
-## github.com/andybalholm/brotli/flate
-
-- Version: v1.2.1
-- License: [BSD-3-Clause](https://github.com/andybalholm/brotli/blob/v1.2.1/flate/LICENSE)
-
-```text
-Copyright (c) 2009 The Go Authors. All rights reserved.
-
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are
-met:
-
-   * Redistributions of source code must retain the above copyright
-notice, this list of conditions and the following disclaimer.
-   * Redistributions in binary form must reproduce the above
-copyright notice, this list of conditions and the following disclaimer
-in the documentation and/or other materials provided with the
-distribution.
-   * Neither the name of Google Inc. nor the names of its
-contributors may be used to endorse or promote products derived from
-this software without specific prior written permission.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
-"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
-LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
-A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
-OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
-SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
-LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
-DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
-THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
-(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
-OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ```
 
@@ -1227,8 +1191,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## github.com/bodgit/sevenzip
 
-- Version: v1.6.4
-- License: [BSD-3-Clause](https://github.com/bodgit/sevenzip/blob/v1.6.4/LICENSE)
+- Version: v1.6.5
+- License: [BSD-3-Clause](https://github.com/bodgit/sevenzip/blob/v1.6.5/LICENSE)
 
 ```text
 BSD 3-Clause License
@@ -1464,8 +1428,8 @@ SOFTWARE.
 
 ## github.com/charmbracelet/ultraviolet
 
-- Version: v0.0.0-20260525132238-948f4557a654
-- License: [MIT](https://github.com/charmbracelet/ultraviolet/blob/948f4557a654/LICENSE)
+- Version: v0.0.0-20261008173134-6b8d4baf91b4
+- License: [MIT](https://github.com/charmbracelet/ultraviolet/blob/6b8d4baf91b4/LICENSE)
 
 ```text
 MIT License
@@ -1494,8 +1458,8 @@ SOFTWARE.
 
 ## github.com/charmbracelet/x/ansi
 
-- Version: v0.11.7
-- License: [MIT](https://github.com/charmbracelet/x/blob/ansi/v0.11.7/ansi/LICENSE)
+- Version: v0.11.10
+- License: [MIT](https://github.com/charmbracelet/x/blob/ansi/v0.11.10/ansi/LICENSE)
 
 ```text
 MIT License
@@ -1704,8 +1668,8 @@ SOFTWARE.
 
 ## github.com/dlclark/regexp2/v2
 
-- Version: v2.1.0
-- License: [MIT](https://github.com/dlclark/regexp2/blob/v2.1.0/LICENSE)
+- Version: v2.2.1
+- License: [MIT](https://github.com/dlclark/regexp2/blob/v2.2.1/LICENSE)
 
 ```text
 The MIT License (MIT)
@@ -1734,8 +1698,8 @@ SOFTWARE.
 
 ## github.com/ebitengine/purego
 
-- Version: v0.11.1
-- License: [Apache-2.0](https://github.com/ebitengine/purego/blob/v0.11.1/LICENSE)
+- Version: v0.11.2
+- License: [Apache-2.0](https://github.com/ebitengine/purego/blob/v0.11.2/LICENSE)
 
 ```text
                                  Apache License
@@ -1973,8 +1937,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ## github.com/fvbommel/sortorder
 
-- Version: v1.1.0
-- License: [MIT](https://github.com/fvbommel/sortorder/blob/v1.1.0/LICENSE)
+- Version: v1.2.1
+- License: [MIT](https://github.com/fvbommel/sortorder/blob/v1.2.1/LICENSE)
 
 ```text
 The MIT License (MIT)
@@ -3142,8 +3106,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## github.com/klauspost/compress
 
-- Version: v1.18.6
-- License: [Apache-2.0](https://github.com/klauspost/compress/blob/v1.18.6/LICENSE)
+- Version: v1.20.4
+- License: [Apache-2.0](https://github.com/klauspost/compress/blob/v1.20.4/LICENSE)
 
 ```text
 Copyright (c) 2012 The Go Authors. All rights reserved.
@@ -3455,8 +3419,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ## github.com/klauspost/compress/internal/snapref
 
-- Version: v1.18.6
-- License: [BSD-3-Clause](https://github.com/klauspost/compress/blob/v1.18.6/internal/snapref/LICENSE)
+- Version: v1.20.4
+- License: [BSD-3-Clause](https://github.com/klauspost/compress/blob/v1.20.4/internal/snapref/LICENSE)
 
 ```text
 Copyright (c) 2011 The Snappy-Go Authors. All rights reserved.
@@ -3491,8 +3455,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## github.com/klauspost/compress/s2
 
-- Version: v1.18.6
-- License: [BSD-3-Clause](https://github.com/klauspost/compress/blob/v1.18.6/s2/LICENSE)
+- Version: v1.20.4
+- License: [BSD-3-Clause](https://github.com/klauspost/compress/blob/v1.20.4/s2/LICENSE)
 
 ```text
 Copyright (c) 2011 The Snappy-Go Authors. All rights reserved.
@@ -3528,8 +3492,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## github.com/klauspost/compress/snappy
 
-- Version: v1.18.6
-- License: [BSD-3-Clause](https://github.com/klauspost/compress/blob/v1.18.6/snappy/LICENSE)
+- Version: v1.20.4
+- License: [BSD-3-Clause](https://github.com/klauspost/compress/blob/v1.20.4/snappy/LICENSE)
 
 ```text
 Copyright (c) 2011 The Snappy-Go Authors. All rights reserved.
@@ -3564,8 +3528,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## github.com/klauspost/compress/zstd/internal/xxhash
 
-- Version: v1.18.6
-- License: [MIT](https://github.com/klauspost/compress/blob/v1.18.6/zstd/internal/xxhash/LICENSE.txt)
+- Version: v1.20.4
+- License: [MIT](https://github.com/klauspost/compress/blob/v1.20.4/zstd/internal/xxhash/LICENSE.txt)
 
 ```text
 Copyright (c) 2016 Caleb Spare
@@ -4308,8 +4272,8 @@ SOFTWARE.
 
 ## github.com/lucasb-eyer/go-colorful
 
-- Version: v1.4.0
-- License: [MIT](https://github.com/lucasb-eyer/go-colorful/blob/v1.4.0/LICENSE)
+- Version: v1.4.1
+- License: [MIT](https://github.com/lucasb-eyer/go-colorful/blob/v1.4.1/LICENSE)
 
 ```text
 Copyright (c) 2013 Lucas Beyer
@@ -4372,8 +4336,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ## github.com/mattn/go-runewidth
 
-- Version: v0.0.23
-- License: [MIT](https://github.com/mattn/go-runewidth/blob/v0.0.23/LICENSE)
+- Version: v0.0.30
+- License: [MIT](https://github.com/mattn/go-runewidth/blob/v0.0.30/LICENSE)
 
 ```text
 The MIT License (MIT)
@@ -4402,8 +4366,8 @@ SOFTWARE.
 
 ## github.com/mewkiz/flac
 
-- Version: v1.0.13
-- License: [Unlicense](https://github.com/mewkiz/flac/blob/v1.0.13/LICENSE)
+- Version: v1.0.14
+- License: [Unlicense](https://github.com/mewkiz/flac/blob/v1.0.14/LICENSE)
 
 ```text
 This is free and unencumbered software released into the public domain.
@@ -4435,8 +4399,8 @@ For more information, please refer to <http://unlicense.org/>
 
 ## github.com/mewkiz/pkg/errutil
 
-- Version: v0.0.0-20260331151047-10214ccde7de
-- License: [Unlicense](https://github.com/mewkiz/pkg/blob/10214ccde7de/UNLICENSE)
+- Version: v0.0.0-20260703220044-4fb89b18cc87
+- License: [Unlicense](https://github.com/mewkiz/pkg/blob/4fb89b18cc87/UNLICENSE)
 
 ```text
 This is free and unencumbered software released into the public domain.
@@ -4591,8 +4555,8 @@ SOFTWARE.
 
 ## github.com/nwaples/rardecode/v2
 
-- Version: v2.2.5
-- License: [BSD-2-Clause](https://github.com/nwaples/rardecode/blob/v2.2.5/LICENSE)
+- Version: v2.4.6
+- License: [BSD-2-Clause](https://github.com/nwaples/rardecode/blob/v2.4.6/LICENSE)
 
 ```text
 Copyright (c) 2015, Nicholas Waples
@@ -4623,8 +4587,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## github.com/pelletier/go-toml/v2
 
-- Version: v2.3.1
-- License: [MIT](https://github.com/pelletier/go-toml/blob/v2.3.1/LICENSE)
+- Version: v2.4.3
+- License: [MIT](https://github.com/pelletier/go-toml/blob/v2.4.3/LICENSE)
 
 ```text
 The MIT License (MIT)
@@ -4683,8 +4647,8 @@ THE SOFTWARE.
 
 ## github.com/pierrec/lz4/v4
 
-- Version: v4.1.27
-- License: [BSD-3-Clause](https://github.com/pierrec/lz4/blob/v4.1.27/LICENSE)
+- Version: v4.1.33
+- License: [BSD-3-Clause](https://github.com/pierrec/lz4/blob/v4.1.33/LICENSE)
 
 ```text
 Copyright (c) 2015, Pierre Curto
@@ -4905,8 +4869,8 @@ SOFTWARE.
 
 ## github.com/shirou/gopsutil/v4
 
-- Version: v4.26.9
-- License: [BSD-3-Clause](https://github.com/shirou/gopsutil/blob/v4.26.9/LICENSE)
+- Version: v4.26.10
+- License: [BSD-3-Clause](https://github.com/shirou/gopsutil/blob/v4.26.10/LICENSE)
 
 ```text
 gopsutil is distributed under BSD license reproduced below.
@@ -5381,8 +5345,8 @@ of the Work.
 
 ## github.com/ulikunitz/xz
 
-- Version: v0.5.15
-- License: [BSD-3-Clause](https://github.com/ulikunitz/xz/blob/v0.5.15/LICENSE)
+- Version: v0.5.17
+- License: [BSD-3-Clause](https://github.com/ulikunitz/xz/blob/v0.5.17/LICENSE)
 
 ```text
 Copyright (c) 2014-2022  Ulrich Kunitz
@@ -5416,8 +5380,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## github.com/urfave/cli/v3
 
-- Version: v3.10.1
-- License: [MIT](https://github.com/urfave/cli/blob/v3.10.1/LICENSE)
+- Version: v3.13.0
+- License: [MIT](https://github.com/urfave/cli/blob/v3.13.0/LICENSE)
 
 ```text
 MIT License
@@ -5446,8 +5410,8 @@ SOFTWARE.
 
 ## github.com/xo/terminfo
 
-- Version: v0.0.0-20220910002029-abceb7e1c41e
-- License: [MIT](https://github.com/xo/terminfo/blob/abceb7e1c41e/LICENSE)
+- Version: v1.0.0
+- License: [MIT](https://github.com/xo/terminfo/blob/v1.0.0/LICENSE)
 
 ```text
 The MIT License (MIT)
@@ -5805,8 +5769,8 @@ limitations under the License.
 
 ## golang.org/x/crypto
 
-- Version: v0.53.0
-- License: [BSD-3-Clause](https://cs.opensource.google/go/x/crypto/+/v0.53.0:LICENSE)
+- Version: v0.55.0
+- License: [BSD-3-Clause](https://cs.opensource.google/go/x/crypto/+/v0.55.0:LICENSE)
 
 ```text
 Copyright 2009 The Go Authors.
@@ -5841,8 +5805,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## golang.org/x/image
 
-- Version: v0.45.0
-- License: [BSD-3-Clause](https://cs.opensource.google/go/x/image/+/v0.45.0:LICENSE)
+- Version: v0.48.0
+- License: [BSD-3-Clause](https://cs.opensource.google/go/x/image/+/v0.48.0:LICENSE)
 
 ```text
 Copyright 2009 The Go Authors.
@@ -5877,8 +5841,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## golang.org/x/mod/semver
 
-- Version: v0.38.0
-- License: [BSD-3-Clause](https://cs.opensource.google/go/x/mod/+/v0.38.0:LICENSE)
+- Version: v0.42.0
+- License: [BSD-3-Clause](https://cs.opensource.google/go/x/mod/+/v0.42.0:LICENSE)
 
 ```text
 Copyright 2009 The Go Authors.
@@ -5913,8 +5877,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## golang.org/x/sync/errgroup
 
-- Version: v0.22.0
-- License: [BSD-3-Clause](https://cs.opensource.google/go/x/sync/+/v0.22.0:LICENSE)
+- Version: v0.25.0
+- License: [BSD-3-Clause](https://cs.opensource.google/go/x/sync/+/v0.25.0:LICENSE)
 
 ```text
 Copyright 2009 The Go Authors.
@@ -5949,8 +5913,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## golang.org/x/sys/unix
 
-- Version: v0.48.0
-- License: [BSD-3-Clause](https://cs.opensource.google/go/x/sys/+/v0.48.0:LICENSE)
+- Version: v0.50.0
+- License: [BSD-3-Clause](https://cs.opensource.google/go/x/sys/+/v0.50.0:LICENSE)
 
 ```text
 Copyright 2009 The Go Authors.
@@ -5985,8 +5949,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## golang.org/x/sys/windows
 
-- Version: v0.48.0
-- License: [BSD-3-Clause](https://cs.opensource.google/go/x/sys/+/v0.48.0:LICENSE)
+- Version: v0.50.0
+- License: [BSD-3-Clause](https://cs.opensource.google/go/x/sys/+/v0.50.0:LICENSE)
 
 ```text
 Copyright 2009 The Go Authors.
@@ -6021,8 +5985,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## golang.org/x/text
 
-- Version: v0.41.0
-- License: [BSD-3-Clause](https://cs.opensource.google/go/x/text/+/v0.41.0:LICENSE)
+- Version: v0.44.0
+- License: [BSD-3-Clause](https://cs.opensource.google/go/x/text/+/v0.44.0:LICENSE)
 
 ```text
 Copyright 2009 The Go Authors.
@@ -6055,10 +6019,64 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ```
 
+## golift.io/ape
+
+- Version: v0.2.0
+- License: [BSD-3-Clause](https://github.com/golift/ape/blob/v0.2.0/LICENSE)
+
+```text
+Copyright (c) 2026 Go Lift Technologies, LLC
+Copyright (c) 2000-2026 Matthew T. Ashland
+
+The range-model tables in range_table.go are Copyright (c) 2000-2026
+Matthew T. Ashland. Those numbers are copied from the Monkey's Audio SDK 13.26
+(BitArray.cpp and UnBitArrayBase.h). The remainder of this software is
+Copyright (c) 2026 Go Lift Technologies, LLC. Both are licensed under the terms below.
+
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+
+1) Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+2) Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+3) Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE REGENTS OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+```
+
+## golift.io/asar
+
+- Version: v0.1.0
+- License: [MIT](https://github.com/golift/asar/blob/v0.1.0/LICENSE)
+
+```text
+MIT License
+
+Copyright (c) 2026 Go Lift - Building Strong Go Tools
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+```
+
 ## golift.io/udf
 
-- Version: v0.0.1
-- License: [BSD-3-Clause](https://github.com/golift/udf/blob/v0.0.1/LICENSE)
+- Version: v0.2.0
+- License: [BSD-3-Clause](https://github.com/golift/udf/blob/v0.2.0/LICENSE)
 
 ```text
 BSD 3-Clause License
@@ -6095,8 +6113,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## golift.io/xtractr
 
-- Version: v0.3.2
-- License: [MIT](https://github.com/golift/xtractr/blob/v0.3.2/LICENSE)
+- Version: v0.9.0
+- License: [MIT](https://github.com/golift/xtractr/blob/v0.9.0/LICENSE)
 
 ```text
 Copyright (c) 2020-2026 Go Lift
