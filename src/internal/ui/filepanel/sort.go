@@ -31,6 +31,10 @@ func getOrderingFunc(elements []Element, reversed bool, sortKind sortmodel.SortK
 		order = getSizeOrderingFunc(elements, reversed)
 	case sortmodel.SortByDate:
 		order = func(i, j int) bool {
+			// One of them is a directory, and other is not
+			if elements[i].Directory != elements[j].Directory {
+				return elements[i].Directory
+			}
 			return elements[i].Info.ModTime().After(elements[j].Info.ModTime()) != reversed
 		}
 	case sortmodel.SortByType:
