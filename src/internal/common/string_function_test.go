@@ -24,6 +24,10 @@ func TestStringTruncate(t *testing.T) {
 	}{
 		{TruncateText, "TruncateText", "Hello world", 4, "...", "H..."},
 		{TruncateText, "TruncateText", "Hello world", 6, "...", "Hel..."},
+		// Text that already fits must not be truncated just because the tail
+		// was subtracted before the fit check.
+		{TruncateText, "TruncateText", "Hello", 5, "...", "Hello"},
+		{TruncateText, "TruncateText", "Hello", 6, "...", "Hello"},
 		{TruncateText, "TruncateText", "Hello", 100, "...", "Hello"},
 		{TruncateTextBeginning, "TruncateTextBeginning", "Hello world", 4, "...", "...d"},
 		{TruncateTextBeginning, "TruncateTextBeginning", "Hello world", 6, "...", "...rld"},
