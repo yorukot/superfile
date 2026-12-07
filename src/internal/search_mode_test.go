@@ -373,6 +373,42 @@ func TestSearchModeDoubleToggleKeepsSelection(t *testing.T) {
 		"a second toggle before results arrive must keep the first selection")
 }
 
+func TestSearchModeAcceptedToggleBindingsFire(t *testing.T) {
+	oldToggleFile := variable.ToggleDotFile
+	//nolint:reassign // isolate persisted toggle for test
+	variable.ToggleDotFile = filepath.Join(t.TempDir(), "toggleDotFile")
+	//nolint:reassign // restore persisted toggle after test
+	t.Cleanup(func() { variable.ToggleDotFile = oldToggleFile })
+	oldBindings := common.Hotkeys.SearchToggleHidden
+	t.Cleanup(func() { common.Hotkeys.SearchToggleHidden = oldBindings })
+
+	// Key messages as Bubble Tea decodes each binding from a legacy terminal.
+	for binding, key := range map[string]tea.KeyPressMsg{
+		"alt+.":       {Code: '.', Mod: tea.ModAlt},
+		"ctrl+n":      {Code: 'n', Mod: tea.ModCtrl},
+		"ctrl+j":      {Code: 'j', Mod: tea.ModCtrl},
+		"ctrl+h":      {Code: 'h', Mod: tea.ModCtrl},
+		"ctrl+space":  {Code: tea.KeySpace, Mod: tea.ModCtrl},
+		"ctrl+]":      {Code: ']', Mod: tea.ModCtrl},
+		"alt+shift+a": {Code: 'a', Mod: tea.ModAlt | tea.ModShift},
+		"shift+tab":   {Code: tea.KeyTab, Mod: tea.ModShift},
+	} {
+		t.Run(binding, func(t *testing.T) {
+			require.NoError(t, common.ValidateSearchToggleHidden([]string{binding}))
+			common.Hotkeys.SearchToggleHidden = []string{binding}
+			m := defaultTestModel(t.TempDir())
+			TeaUpdate(m, utils.TeaRuneKeyMsg(common.Hotkeys.SearchMode[0]))
+			typeSearchQuery(t, m, "x")
+			before := m.fileModel.DisplayDotFiles
+
+			TeaUpdate(m, key)
+
+			assert.NotEqual(t, before, m.fileModel.DisplayDotFiles, "binding should toggle hidden files")
+			assert.Equal(t, "x", m.getFocusedFilePanel().SearchBar.Value(), "binding must not type into the query")
+		})
+	}
+}
+
 func TestSearchModeNavKeysKeepQuery(t *testing.T) {
 	root := searchTestDir(t)
 	m := defaultTestModel(root)

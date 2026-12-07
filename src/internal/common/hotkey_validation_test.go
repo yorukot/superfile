@@ -6,58 +6,34 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestIsModifierHotkey(t *testing.T) {
-	testdata := []struct {
-		name     string
-		binding  string
-		expected bool
-	}{
-		{"ctrl dot", "ctrl+.", true},
-		{"ctrl lowercase combo", "ctrl+n", true},
-		{"alt combo", "alt+.", true},
-		{"shift combo", "shift+f1", true},
-		{"super combo", "super+.", true},
-		{"meta combo", "meta+x", true},
-		{"hyper combo", "hyper+x", true},
-		{"uppercase prefix", "CTRL+.", true},
-		{"dual modifier combo", "ctrl+alt+.", true},
-		{"bare letter", "a", false},
-		{"bare dot", ".", false},
-		{"bare word", "enter", false},
-		{"bare f-key", "f1", false},
-		{"bare esc", "esc", false},
-		{"bare arrow", "up", false},
-		{"empty", "", false},
-		{"modifier only no key", "ctrl+", false},
-		{"modifier chain trailing plus", "ctrl+alt+", false},
-		{"modifier-only chain", "ctrl+alt", false},
-	}
-
-	for _, tt := range testdata {
-		t.Run(tt.name, func(t *testing.T) {
-			assert.Equal(t, tt.expected, IsModifierHotkey(tt.binding))
-		})
+func TestValidateSearchToggleHiddenAccepts(t *testing.T) {
+	for _, bindings := range [][]string{
+		{"alt+.", ""},
+		{"alt+.", "ctrl+n"},
+		{"ctrl+f1", ""},
+		{"ctrl+j", ""},
+		{"ctrl+h", ""},
+		{"ctrl+space", ""},
+		{"ctrl+]", ""},
+		{"alt+shift+a", ""},
+		{"shift+tab", ""},
+		{"", ""},
+	} {
+		assert.NoError(t, ValidateSearchToggleHidden(bindings), "%v", bindings)
 	}
 }
 
-func TestValidateSearchToggleHidden(t *testing.T) {
-	assert.Empty(t, ValidateSearchToggleHidden([]string{"alt+.", ""}))
-	assert.Empty(t, ValidateSearchToggleHidden([]string{"alt+.", "ctrl+n"}))
-	assert.Empty(t, ValidateSearchToggleHidden([]string{"ctrl+n", ""}))
-	assert.Empty(t, ValidateSearchToggleHidden([]string{"ctrl+f1", ""}))
-	assert.Equal(t, "a", ValidateSearchToggleHidden([]string{"a", ""}))
-	assert.Equal(t, ".", ValidateSearchToggleHidden([]string{"alt+.", "."}))
-	assert.Equal(t, "f1", ValidateSearchToggleHidden([]string{"f1", ""}))
-	assert.Equal(t, "ctrl+alt+", ValidateSearchToggleHidden([]string{"ctrl+alt+", ""}))
-	assert.Equal(t, "ctrl+.", ValidateSearchToggleHidden([]string{"ctrl+.", ""}))
-	assert.Equal(t, "ctrl+alt+.", ValidateSearchToggleHidden([]string{"ctrl+alt+.", ""}))
-	assert.Equal(t, "ctrl+1", ValidateSearchToggleHidden([]string{"ctrl+1", ""}))
-	assert.Empty(t, ValidateSearchToggleHidden([]string{"ctrl+@", ""}), "ctrl+@ is NUL, deliverable")
-	assert.Empty(t, ValidateSearchToggleHidden([]string{"ctrl+?", ""}), "ctrl+? is DEL, deliverable")
-	assert.Empty(t, ValidateSearchToggleHidden([]string{"", ""}))
-}
-
-func TestSearchToggleHiddenErrorMessage(t *testing.T) {
-	assert.Contains(t, SearchToggleHiddenErrorMessage("a"), "modifier combo")
-	assert.Contains(t, SearchToggleHiddenErrorMessage("ctrl+."), "alt+.")
+func TestValidateSearchToggleHiddenRejects(t *testing.T) {
+	for _, binding := range []string{
+		"a", ".", "f1",
+		"ctrl+alt+", "ctrl", "alt+ctrl",
+		"ctrl+.", "ctrl+alt+.", "ctrl+1",
+		"shift+a", "shift+.", "shift+space",
+		"ctrl+i", "ctrl+m", "ctrl+[", "ctrl+?", "ctrl+@",
+		"ctrl+shift+a",
+		"super+x", "meta+x", "hyper+x",
+		"alt+A", "Ctrl+n",
+	} {
+		assert.Error(t, ValidateSearchToggleHidden([]string{"alt+.", binding}), binding)
+	}
 }

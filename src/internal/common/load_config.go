@@ -195,19 +195,13 @@ func LoadHotkeysFile(ignoreMissingFields bool) {
 	}
 }
 
-// validateSearchToggleHidden rejects bindings that would steal query input.
-// search_toggle_hidden runs inside search where bare keys type.
+// Exits when search_toggle_hidden has a binding recursive search can't receive.
 func validateSearchToggleHidden(fieldName string, hotkeysList []string) {
 	if fieldName != "SearchToggleHidden" {
 		return
 	}
-	if bad := ValidateSearchToggleHidden(hotkeysList); bad != "" {
-		utils.PrintlnAndExit(
-			LoadHotkeysError(
-				fieldName,
-				SearchToggleHiddenErrorMessage(bad),
-			),
-		)
+	if err := ValidateSearchToggleHidden(hotkeysList); err != nil {
+		utils.PrintlnAndExit(LoadHotkeysError(fieldName, err.Error()))
 	}
 }
 
