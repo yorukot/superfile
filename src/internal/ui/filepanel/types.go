@@ -61,10 +61,13 @@ type searchState struct {
 	Done           bool
 	Cursor         int
 	RenderIndex    int
-	// Restores the selection across rewalks (e.g. hidden toggle).
-	restorePath    string
-	restoreCursor  int
-	restorePending bool
+	// Selection to restore after a rewalk, or nil.
+	restore *searchSelection
+}
+
+type searchSelection struct {
+	path   string
+	cursor int
 }
 
 // Element within a file panel

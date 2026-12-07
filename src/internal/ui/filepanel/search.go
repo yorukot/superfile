@@ -2,7 +2,7 @@ package filepanel
 
 import "github.com/yorukot/superfile/src/internal/search"
 
-// Clears results and cursor. Enter and Exit own Active and Root.
+// Clears results, cursor and any pending selection. Enter and Exit own Active and Root.
 func (m *Model) ResetSearchState() {
 	m.Search.Results = nil
 	m.Search.MatchCount = 0
@@ -10,19 +10,21 @@ func (m *Model) ResetSearchState() {
 	m.Search.Done = false
 	m.Search.Cursor = 0
 	m.Search.RenderIndex = 0
+	m.Search.restore = nil
 }
 
-// Clears results but remembers the selection for the next walk.
-// ApplySearchProgress reselects the path when still present,
-// otherwise it falls back to the clamped cursor once done.
+// Clears results but remembers the selection for the next walk. A selection
+// still waiting from an earlier rewalk wins over the current cursor.
 func (m *Model) ResetSearchStateKeepingSelection() {
-	m.Search.restorePath = ""
-	m.Search.restoreCursor = m.Search.Cursor
-	m.Search.restorePending = true
-	if i := m.Search.Cursor; i >= 0 && i < len(m.Search.Results) {
-		m.Search.restorePath = m.Search.Results[i].Path
+	restore := m.Search.restore
+	if restore == nil {
+		restore = &searchSelection{cursor: m.Search.Cursor}
+		if result := m.GetSearchCursorResult(); result != nil {
+			restore.path = result.Path
+		}
 	}
 	m.ResetSearchState()
+	m.Search.restore = restore
 }
 
 // Starts a session rooted at current location.
@@ -49,31 +51,40 @@ func (m *Model) ApplySearchProgress(p search.Progress) {
 	m.Search.MatchCount = p.MatchCount
 	m.Search.UnreadableDirs = p.UnreadableDirs
 	m.Search.Done = p.Done
-	m.Search.Cursor = min(m.Search.Cursor, max(0, len(m.Search.Results)-1))
 	if len(m.Search.Results) == 0 {
 		m.Search.Cursor = 0
 		m.Search.RenderIndex = 0
+	} else {
+		m.Search.Cursor = m.clampSearchCursor(m.Search.Cursor)
 	}
 	m.restoreSearchSelection()
 }
 
-// Reselects the pre-rewalk selection. Same path wins; once done it
-// falls back to the clamped cursor. While streaming it keeps waiting.
+// Reselects the pre-rewalk selection. Same path wins. Once done, it
+// falls back to the old cursor index. While streaming it keeps waiting.
 func (m *Model) restoreSearchSelection() {
-	if !m.Search.restorePending {
+	restore := m.Search.restore
+	if restore == nil {
 		return
 	}
-	for i, r := range m.Search.Results {
-		if r.Path == m.Search.restorePath && m.Search.restorePath != "" {
-			m.searchScrollToCursor(i)
-			m.Search.restorePending = false
-			return
+	if restore.path != "" {
+		for i, r := range m.Search.Results {
+			if r.Path == restore.path {
+				m.searchScrollToCursor(i)
+				m.Search.restore = nil
+				return
+			}
 		}
 	}
 	if m.Search.Done {
-		m.searchScrollToCursor(min(m.Search.restoreCursor, max(0, len(m.Search.Results)-1)))
-		m.Search.restorePending = false
+		m.searchScrollToCursor(m.clampSearchCursor(restore.cursor))
+		m.Search.restore = nil
 	}
+}
+
+// Limits cursor to a valid result index. Results must not be empty.
+func (m *Model) clampSearchCursor(cursor int) int {
+	return min(max(cursor, 0), len(m.Search.Results)-1)
 }
 
 // Returns the result under the cursor, or nil when there are no results.
@@ -99,13 +110,19 @@ func (m *Model) searchScrollToCursor(cursor int) {
 	}
 }
 
+// Moves the cursor for a user key. The user's choice replaces any pending restore.
+func (m *Model) searchUserMoveTo(cursor int) {
+	m.Search.restore = nil
+	m.searchScrollToCursor(cursor)
+}
+
 // Moves the cursor by delta, wrapping around the result list.
 func (m *Model) searchMoveCursorBy(delta int) {
 	if len(m.Search.Results) == 0 {
 		return
 	}
 	cursor := (m.Search.Cursor + delta + len(m.Search.Results)) % len(m.Search.Results)
-	m.searchScrollToCursor(cursor)
+	m.searchUserMoveTo(cursor)
 }
 
 // Moves the search cursor up one result.
@@ -133,11 +150,5 @@ func (m *Model) searchPageScroll(delta int) {
 	if len(m.Search.Results) == 0 {
 		return
 	}
-	cursor := m.Search.Cursor + delta
-	if cursor < 0 {
-		cursor = 0
-	} else if cursor >= len(m.Search.Results) {
-		cursor = len(m.Search.Results) - 1
-	}
-	m.searchScrollToCursor(cursor)
+	m.searchUserMoveTo(m.clampSearchCursor(m.Search.Cursor + delta))
 }
