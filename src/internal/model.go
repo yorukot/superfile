@@ -87,7 +87,6 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		slog.Debug("Got ModelUpdate message", "id", msg.GetReqID())
 		updateCmd = msg.Apply(&m.zoxideModal)
 
-	// Search progress carries its own pump.
 	case SearchProgressMsg:
 		slog.Debug("Got SearchProgress message", "id", msg.GetReqID())
 		updateCmd = m.applySearchProgress(msg)
@@ -315,7 +314,6 @@ func (m *model) handleKeyInput(msg tea.KeyPressMsg) tea.Cmd {
 	case m.notifyModel.IsOpen():
 		cmd = m.notifyModelOpenKey(msg.String())
 
-	// Search keys precede searchbar handling for result navigation.
 	case m.fileModel.SearchModeActive() && m.focusPanel == nonePanelFocus:
 		cmd = m.searchModeKey(msg)
 
@@ -378,12 +376,10 @@ func (m *model) updateComponentState(msg tea.Msg) tea.Cmd {
 	case m.fileModel.Renaming:
 		focusPanel.Rename, cmd = focusPanel.Rename.Update(msg)
 	case focusPanel.Search.Active:
-		// Drop handled toggle keys. Terminals may report them with Text set.
 		if keyMsg, ok := msg.(tea.KeyPressMsg); ok &&
 			searchKeyMatchesAction(keyMsg, common.Hotkeys.SearchToggleHidden) {
 			return nil
 		}
-		// Drop handled nav keys so result navigation never moves the query cursor.
 		if keyMsg, ok := msg.(tea.KeyPressMsg); ok && searchNavKey(keyMsg) {
 			return nil
 		}

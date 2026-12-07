@@ -79,7 +79,6 @@ type model struct {
 	// no use directly for increment, use nextIoReqCnt
 	ioReqCnt int32
 
-	// Active recursive search state.
 	searchCancel context.CancelFunc
 	searchReqID  int
 	searchChan   chan search.Progress

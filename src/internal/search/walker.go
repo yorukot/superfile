@@ -52,7 +52,6 @@ func walk(ctx context.Context, root string, includeHidden bool, unreadable *int,
 	}
 }
 
-// Visits the entries of dir and queues its subdirectories in name order.
 func (w *walker) readDir(ctx context.Context, dir walkDir) {
 	entries, err := os.ReadDir(dir.abs)
 	if err != nil {
@@ -92,8 +91,6 @@ func (w *walker) readDir(ctx context.Context, dir walkDir) {
 	}
 }
 
-// Visits a symlink and reports the directory to walk through it, if any.
-// Broken links and links to files report as files.
 func (w *walker) followSymlink(link walkDir) (walkDir, bool) {
 	info, err := os.Stat(link.abs)
 	if err != nil || !info.IsDir() {

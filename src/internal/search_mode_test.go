@@ -15,7 +15,6 @@ import (
 	"github.com/yorukot/superfile/src/pkg/utils"
 )
 
-// Pumps progress until done, unwrapping batches.
 func drainSearchResults(t *testing.T, m *model, cmd tea.Cmd) {
 	t.Helper()
 	cmds := []tea.Cmd{cmd}
@@ -151,7 +150,6 @@ func TestSearchModeConfirmFile(t *testing.T) {
 func TestSearchModeConfirmFileFocusesInLargeDir(t *testing.T) {
 	root := t.TempDir()
 	files := []string{filepath.Join(root, "target.txt")}
-	// Above ReRenderChunkDivisor entries, so a second refresh waits a second.
 	for i := range 150 {
 		files = append(files, filepath.Join(root, fmt.Sprintf("file%03d.txt", i)))
 	}
@@ -196,12 +194,10 @@ func TestSearchModeConfirmDuringDebounce(t *testing.T) {
 	require.NotEmpty(t, panel.Search.Results, "deep should match before editing")
 	require.True(t, panel.Search.Results[0].Dir)
 
-	// Query change clears stale results before debounced walk.
 	TeaUpdate(m, utils.TeaRuneKeyMsg("z"))
 	require.Empty(t, panel.Search.Results, "stale results must be cleared on query change")
 	require.False(t, panel.Search.Done)
 
-	// Confirm during debounce must not open stale result.
 	TeaUpdate(m, tea.KeyPressMsg{Code: tea.KeyEnter})
 	assert.False(t, panel.Search.Active)
 	assert.Equal(t, root, panel.Location, "must not navigate to the stale directory result")
@@ -221,7 +217,6 @@ func TestSearchModeConfirmEmptyQuery(t *testing.T) {
 func TestSearchModeConfigurableNav(t *testing.T) {
 	root := searchTestDir(t)
 
-	// Vim-style modifiers for test. Bare letters type.
 	oldListUp, oldListDown := common.Hotkeys.ListUp, common.Hotkeys.ListDown
 	common.Hotkeys.ListUp = []string{"up", "k", "ctrl+p"}
 	common.Hotkeys.ListDown = []string{"down", "j", "ctrl+n"}
@@ -250,7 +245,6 @@ func TestSearchModeConfigurableNav(t *testing.T) {
 	TeaUpdate(m, tea.KeyPressMsg{Code: tea.KeyUp})
 	assert.Equal(t, 0, panel.Search.Cursor)
 
-	// Bare j/k must type, not move.
 	TeaUpdate(m, utils.TeaRuneKeyMsg("j"))
 	assert.Equal(t, "mainj", panel.SearchBar.Value(), "bare j must type, not move")
 	require.True(t, panel.Search.Active)
@@ -292,7 +286,6 @@ func TestSearchModeToggleHidden(t *testing.T) {
 	require.Len(t, panel.Search.Results, 1)
 	assert.Equal(t, "main.go", panel.Search.Results[0].Path)
 
-	// Toggle preserves query and rewalks.
 	toggleCmd := TeaUpdate(m, tea.KeyPressMsg{Code: '.', Mod: tea.ModAlt})
 	require.True(t, panel.Search.Active, "toggle must not exit search")
 	assert.Equal(t, "main", panel.SearchBar.Value(), "query must be preserved")

@@ -153,7 +153,6 @@ func LoadThemeConfig() { //nolint: funlen // Variable initialization
 	filePanelItemSelectedFGColor = lipgloss.Color(Theme.FilePanelItemSelectedFG)
 	filePanelItemSelectedBGColor = lipgloss.Color(Theme.FilePanelItemSelectedBG)
 
-	// Fallback for older themes.
 	searchModeHighlightColor = cursorColor
 	if Theme.SearchModeHighlight != "" {
 		searchModeHighlightColor = lipgloss.Color(Theme.SearchModeHighlight)

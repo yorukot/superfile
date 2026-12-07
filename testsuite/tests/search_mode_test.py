@@ -15,12 +15,6 @@ OTHER = TESTROOT / "other.txt"
 
 
 class SearchModeTest(GenericTestImpl):
-    """Recursive search mode: open via Z, match relative paths, open results.
-
-    Navigation is validated through file-system effects: file creation happens
-    in the panel's current directory, and copy+paste creates a suffixed copy of
-    the focused item.
-    """
     def __init__(self, test_env: Environment):
         super().__init__(
             test_env=test_env,
@@ -59,7 +53,6 @@ class SearchModeTest(GenericTestImpl):
         self.env.spf_mgr.send_text_input("a")
         time.sleep(tconst.KEY_DELAY)
 
-        # File result opens containing dir and focuses the file.
         self.search_and_wait("main")
         self.env.spf_mgr.send_special_input(keys.KEY_ENTER)
         time.sleep(tconst.KEY_DELAY)
@@ -78,7 +71,6 @@ class SearchModeTest(GenericTestImpl):
         self.create_file("created_deep.txt")
         assert self.env.fs_mgr.check_exists(NESTED / "created_deep.txt"), "file should be created in the opened directory"
 
-        # Esc cancel keeps panel on search root.
         self.env.spf_mgr.send_text_input("h")
         time.sleep(tconst.KEY_DELAY)
         self.env.spf_mgr.send_text_input("h")

@@ -195,7 +195,6 @@ func LoadHotkeysFile(ignoreMissingFields bool) {
 	}
 }
 
-// Exits when search_toggle_hidden has a binding recursive search can't receive.
 func validateSearchToggleHidden(fieldName string, hotkeysList []string) {
 	if fieldName != "SearchToggleHidden" {
 		return

@@ -51,7 +51,6 @@ type directoryRecord struct {
 	directoryRender int
 }
 
-// Panel's active search session.
 type searchState struct {
 	Active         bool
 	Root           string

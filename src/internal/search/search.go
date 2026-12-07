@@ -7,8 +7,6 @@ import (
 	"github.com/reinhrst/fzf-lib"
 )
 
-// Matcher scores entries per run and checks cancellation between batches.
-// Batches stay small so big trees stream live instead of going quiet.
 const matchBatchSize = 100
 
 // Run walks root, matches paths with fzf semantics, and reports via emit.
@@ -51,14 +49,12 @@ func Run(ctx context.Context, root, query string, includeHidden bool, emit func(
 		}
 	})
 	if ctx.Err() != nil {
-		// Cancelled. Emits nothing.
 		return
 	}
 	flush()
 	emit(snapshot(true))
 }
 
-// Scores one batch of walked paths against the query with fzf extended syntax.
 func matchBatch(query string, candidates []Result) []Result {
 	if len(candidates) == 0 {
 		return nil
@@ -85,7 +81,6 @@ func matchBatch(query string, candidates []Result) []Result {
 	return matches
 }
 
-// Converts fzf rune indexes to byte offsets for Result.Positions.
 func runePositionsToByteOffsets(path string, positions []int) []int {
 	if len(positions) == 0 {
 		return positions

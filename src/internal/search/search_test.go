@@ -97,7 +97,6 @@ func TestRunMatchPositions(t *testing.T) {
 }
 
 func TestMatchBatchPositionsAreByteOffsets(t *testing.T) {
-	// é is 2 bytes. 'a' is byte 2, rune 1.
 	matches := matchBatch("a", []Result{{Path: "éa.txt"}})
 	if len(matches) != 1 {
 		t.Fatalf("matched %d results, want 1: %v", len(matches), matches)
@@ -178,7 +177,6 @@ func TestRunCountsUnreadableDirs(t *testing.T) {
 }
 
 func TestRunStopsOnCancellation(t *testing.T) {
-	// Exceeds one matcher batch, so cancelling on first snapshot leaves work unvisited.
 	root := t.TempDir()
 	sub := filepath.Join(root, "sub")
 	if err := os.MkdirAll(sub, 0o755); err != nil {

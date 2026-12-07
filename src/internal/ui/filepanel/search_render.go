@@ -13,7 +13,6 @@ import (
 	"github.com/yorukot/superfile/src/internal/ui/rendering"
 )
 
-// Renders result list. Last row is the status line.
 func (m *Model) renderSearchResults(r *rendering.Renderer) {
 	if m.SearchBar.Value() == "" {
 		root := common.TruncateTextBeginning(m.Search.Root, m.GetContentWidth(), "...")
@@ -37,7 +36,6 @@ func (m *Model) renderSearchResults(r *rendering.Renderer) {
 	r.AddLines(m.renderSearchStatusLine())
 }
 
-// Renders one result row with the matched characters highlighted.
 func (m *Model) renderSearchRow(itemIndex int) string {
 	result := m.Search.Results[itemIndex]
 
@@ -60,7 +58,6 @@ func (m *Model) renderSearchRow(itemIndex int) string {
 	return prefix + renderedIcon + renderHighlightedPath(path, positions, pathWidth)
 }
 
-// Renders path with highlight, padded to maxWidth.
 func renderHighlightedPath(path string, positions []int, maxWidth int) string {
 	var builder strings.Builder
 	for _, segment := range splitHighlight(path, positions) {
@@ -78,7 +75,6 @@ func renderHighlightedPath(path string, positions []int, maxWidth int) string {
 	return rendered
 }
 
-// Truncates from start to fit. Adjusts positions.
 func truncateSearchPath(path string, positions []int, maxWidth int) (string, []int) {
 	if ansi.StringWidth(path) <= maxWidth {
 		return path, positions
@@ -111,7 +107,6 @@ type highlightSegment struct {
 	matched bool
 }
 
-// Splits path by byte-offset matches.
 func splitHighlight(path string, positions []int) []highlightSegment {
 	if len(positions) == 0 {
 		return []highlightSegment{{text: path}}
@@ -143,8 +138,6 @@ func splitHighlight(path string, positions []int) []highlightSegment {
 	return segments
 }
 
-// Status shows match count, scanning state, cap and hidden binding.
-// Found can exceed shown.
 func (m *Model) renderSearchStatusLine() string {
 	var status strings.Builder
 	shown := len(m.Search.Results)
@@ -164,7 +157,6 @@ func (m *Model) renderSearchStatusLine() string {
 	return common.FilePanelStyle.Render(status.String())
 }
 
-// First configured hidden-toggle binding, or "" when none.
 func searchToggleHiddenLabel() string {
 	for _, key := range common.Hotkeys.SearchToggleHidden {
 		if key != "" {

@@ -70,7 +70,6 @@ func TestWalkVisitsAllVisibleEntries(t *testing.T) {
 		"broken":               true,
 	}
 	if runtime.GOOS != "windows" {
-		// Links into the root are listed but not followed.
 		want["cycle"] = true
 		want["link_to_sub"] = true
 	}
@@ -170,7 +169,6 @@ func TestWalkDoesNotRevisitNestedSelfLink(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(sub, "file.txt"), nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	// self links its own dir. It stays an entry, no second walk.
 	if err := os.Symlink(".", filepath.Join(sub, "self")); err != nil {
 		t.Fatal(err)
 	}
@@ -219,7 +217,6 @@ func TestWalkSymlinkMeshVisitsEachEntryOnce(t *testing.T) {
 	if ctx.Err() != nil {
 		t.Fatal("walk did not finish within 5s")
 	}
-	// Each dir plus its links to every other dir.
 	if want := dirCount * dirCount; visited != want {
 		t.Errorf("visited %d entries, want %d", visited, want)
 	}
@@ -306,7 +303,6 @@ func TestWalkCountsUnreadableDirs(t *testing.T) {
 	}
 }
 
-// Reports whether path starts with dir prefix.
 func hasPrefixPath(path, prefix string) bool {
 	return len(path) >= len(prefix) && path[:len(prefix)] == prefix
 }

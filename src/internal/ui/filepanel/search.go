@@ -2,7 +2,6 @@ package filepanel
 
 import "github.com/yorukot/superfile/src/internal/search"
 
-// Clears results, cursor and any pending selection. Enter and Exit own Active and Root.
 func (m *Model) ResetSearchState() {
 	m.Search.Results = nil
 	m.Search.MatchCount = 0
@@ -13,8 +12,6 @@ func (m *Model) ResetSearchState() {
 	m.Search.restore = nil
 }
 
-// Clears results but remembers the selection for the next walk. A selection
-// still waiting from an earlier rewalk wins over the current cursor.
 func (m *Model) ResetSearchStateKeepingSelection() {
 	restore := m.Search.restore
 	if restore == nil {
@@ -27,7 +24,6 @@ func (m *Model) ResetSearchStateKeepingSelection() {
 	m.Search.restore = restore
 }
 
-// Starts a session rooted at current location.
 func (m *Model) EnterSearchMode() {
 	m.Search.Active = true
 	m.Search.Root = m.Location
@@ -36,7 +32,6 @@ func (m *Model) EnterSearchMode() {
 	m.SearchBar.Focus()
 }
 
-// Leaves search mode and clears the session.
 func (m *Model) ExitSearchMode() {
 	m.Search.Active = false
 	m.Search.Root = ""
@@ -95,7 +90,6 @@ func (m *Model) GetSearchCursorResult() *search.Result {
 	return &m.Search.Results[m.Search.Cursor]
 }
 
-// Moves the cursor and scrolls the view so the cursor stays visible.
 func (m *Model) searchScrollToCursor(cursor int) {
 	if cursor < 0 || cursor >= len(m.Search.Results) {
 		return
@@ -110,13 +104,11 @@ func (m *Model) searchScrollToCursor(cursor int) {
 	}
 }
 
-// Moves the cursor for a user key. The user's choice replaces any pending restore.
 func (m *Model) searchUserMoveTo(cursor int) {
 	m.Search.restore = nil
 	m.searchScrollToCursor(cursor)
 }
 
-// Moves the cursor by delta, wrapping around the result list.
 func (m *Model) searchMoveCursorBy(delta int) {
 	if len(m.Search.Results) == 0 {
 		return
@@ -125,27 +117,22 @@ func (m *Model) searchMoveCursorBy(delta int) {
 	m.searchUserMoveTo(cursor)
 }
 
-// Moves the search cursor up one result.
 func (m *Model) SearchListUp() {
 	m.searchMoveCursorBy(-1)
 }
 
-// Moves the search cursor down one result.
 func (m *Model) SearchListDown() {
 	m.searchMoveCursorBy(1)
 }
 
-// Moves the search cursor up one page.
 func (m *Model) SearchPgUp() {
 	m.searchPageScroll(-m.getPageScrollSize())
 }
 
-// Moves the search cursor down one page.
 func (m *Model) SearchPgDown() {
 	m.searchPageScroll(m.getPageScrollSize())
 }
 
-// Moves the cursor by delta without wrapping, clamped to the list.
 func (m *Model) searchPageScroll(delta int) {
 	if len(m.Search.Results) == 0 {
 		return

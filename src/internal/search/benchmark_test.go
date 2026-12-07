@@ -31,7 +31,6 @@ func BenchmarkMatchBatch100k(b *testing.B) {
 }
 
 func BenchmarkRunPipeline100k(b *testing.B) {
-	// 10k files cover walk+match and save 100k disk writes.
 	root := b.TempDir()
 	for i := range 10_000 {
 		dir := filepath.Join(root, "d"+string(rune('a'+i%26)))

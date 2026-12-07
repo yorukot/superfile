@@ -15,29 +15,23 @@ import (
 	variable "github.com/yorukot/superfile/src/config"
 )
 
-// Quiet period after query change before starting the walk.
 const searchDebounceDelay = 120 * time.Millisecond
 
-// Buffers progress snapshots between walk and pump.
 const searchChannelSize = 4
 
-// Opens recursive search on the focused panel and starts the first walk.
 func (m *model) searchModeEnter() tea.Cmd {
 	panel := m.getFocusedFilePanel()
 	panel.EnterSearchMode()
 	panel.SearchBar.SetWidth(m.fileModel.SinglePanelWidth - common.InnerPadding)
-	// Keeps the opening key out of the query.
 	m.firstTextInput = true
 	return m.restartSearchCmd()
 }
 
-// Closes recursive search and restores the panel listing.
 func (m *model) searchModeExit() {
 	m.closeSearch()
 	m.fileModel.UpdateFilePanelsIfNeeded(true)
 }
 
-// Stops the walk and leaves search mode without reloading the listing.
 func (m *model) closeSearch() {
 	if m.searchCancel != nil {
 		m.searchCancel()
@@ -47,7 +41,6 @@ func (m *model) closeSearch() {
 	m.getFocusedFilePanel().ExitSearchMode()
 }
 
-// Opens cursor result. Dirs become focused dir. Files focus in parent dir.
 func (m *model) searchModeConfirm() {
 	panel := m.getFocusedFilePanel()
 	result := panel.GetSearchCursorResult()
@@ -81,7 +74,6 @@ func (m *model) searchModeConfirm() {
 	panel.TargetFile = filepath.Base(targetPath)
 }
 
-// Routes search keys. Single printables stay as query text. See isSearchTypingKey.
 func (m *model) searchModeKey(msg tea.KeyPressMsg) tea.Cmd {
 	panel := m.getFocusedFilePanel()
 	switch {
@@ -105,8 +97,6 @@ func (m *model) searchModeKey(msg tea.KeyPressMsg) tea.Cmd {
 	return nil
 }
 
-// Reports navigation keys so model.go can keep them out of the query input.
-// Typing keys never match: searchKeyMatchesAction excludes them.
 func searchNavKey(msg tea.KeyPressMsg) bool {
 	return searchKeyMatchesAction(msg, common.Hotkeys.ListUp) ||
 		searchKeyMatchesAction(msg, common.Hotkeys.ListDown) ||
@@ -114,7 +104,6 @@ func searchNavKey(msg tea.KeyPressMsg) bool {
 		searchKeyMatchesAction(msg, common.Hotkeys.PageDown)
 }
 
-// isSearchTypingKey reports query text. Single printable with no real modifier.
 func isSearchTypingKey(msg tea.KeyPressMsg) bool {
 	r := []rune(msg.Text)
 	if len(r) != 1 || !unicode.IsPrint(r[0]) {
@@ -144,7 +133,6 @@ func searchKeyMatchesAction(msg tea.KeyPressMsg, bindings []string) bool {
 	return false
 }
 
-// Cancels running search and starts a debounced one for current query.
 func (m *model) restartSearchCmd() tea.Cmd {
 	panel := m.getFocusedFilePanel()
 	if !panel.Search.Active {
@@ -166,7 +154,6 @@ func (m *model) restartSearchCmd() tea.Cmd {
 	query := panel.SearchBar.Value()
 	includeHidden := m.fileModel.DisplayDotFiles
 
-	// Clear stale results before the next walk, keeping the selection.
 	panel.ResetSearchStateKeepingSelection()
 	go func() {
 		defer close(ch)
@@ -186,7 +173,6 @@ func (m *model) restartSearchCmd() tea.Cmd {
 	return m.searchPumpCmd(ch, reqID)
 }
 
-// Forwards next progress snapshot. Returns nil when the channel closes.
 func (m *model) searchPumpCmd(ch <-chan search.Progress, reqID int) tea.Cmd {
 	return func() tea.Msg {
 		p, ok := <-ch
@@ -197,7 +183,6 @@ func (m *model) searchPumpCmd(ch <-chan search.Progress, reqID int) tea.Cmd {
 	}
 }
 
-// Merges progress. Drops stale sessions and keeps pump alive.
 func (m *model) applySearchProgress(msg SearchProgressMsg) tea.Cmd {
 	if msg.GetReqID() != m.searchReqID {
 		return nil

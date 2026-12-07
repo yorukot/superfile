@@ -131,7 +131,6 @@ func (m *model) toggleDotFileController() tea.Cmd {
 	if err != nil {
 		slog.Error("Error while updating toggleDotFile data", "error", err)
 	}
-	// Restarts active search with new visibility.
 	if m.getFocusedFilePanel().Search.Active {
 		return m.restartSearchCmd()
 	}
