@@ -117,23 +117,21 @@ func splitHighlight(path string, positions []int) []highlightSegment {
 	}
 
 	segments := make([]highlightSegment, 0, len(positions)+1)
-	var current strings.Builder
+	start := 0
 	matched := false
-	byteOffset := 0
-	for _, r := range path {
+	for byteOffset := range path {
 		_, inMatch := posSet[byteOffset]
-		byteOffset += utf8.RuneLen(r)
-		if inMatch != matched {
-			if current.Len() > 0 {
-				segments = append(segments, highlightSegment{text: current.String(), matched: matched})
-				current.Reset()
-			}
-			matched = inMatch
+		if inMatch == matched {
+			continue
 		}
-		current.WriteRune(r)
+		if byteOffset > start {
+			segments = append(segments, highlightSegment{text: path[start:byteOffset], matched: matched})
+		}
+		start = byteOffset
+		matched = inMatch
 	}
-	if current.Len() > 0 {
-		segments = append(segments, highlightSegment{text: current.String(), matched: matched})
+	if start < len(path) {
+		segments = append(segments, highlightSegment{text: path[start:], matched: matched})
 	}
 	return segments
 }
