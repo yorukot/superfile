@@ -182,12 +182,12 @@ func getData() []hotkeydata { //nolint: funlen // This should be self contained
 		},
 		{
 			hotkey:         common.Hotkeys.SearchMode,
-			description:    "Start recursive search mode (fuzzy match on paths; enter to open a result)",
+			description:    "Search all paths below the current directory",
 			hotkeyWorkType: globalType,
 		},
 		{
 			hotkey:         common.Hotkeys.SearchToggleHidden,
-			description:    "Toggle hidden files while in recursive search mode (must be a modifier combo)",
+			description:    "Toggle dot file display in recursive search",
 			hotkeyWorkType: globalType,
 		},
 		{
