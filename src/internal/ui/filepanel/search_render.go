@@ -17,13 +17,11 @@ import (
 func (m *Model) renderSearchResults(r *rendering.Renderer) {
 	if m.SearchBar.Value() == "" {
 		root := common.TruncateTextBeginning(m.Search.Root, m.GetContentWidth(), "...")
-		r.AddLines(common.FilePanelNoneText)
 		r.AddLines(common.FilePanelStyle.Render(" Type a query to search in " + root))
 		return
 	}
 
 	if len(m.Search.Results) == 0 {
-		r.AddLines(common.FilePanelNoneText)
 		if m.Search.Done {
 			r.AddLines(common.FilePanelStyle.Render(" No matches for \"" + m.SearchBar.Value() + "\""))
 		} else {
