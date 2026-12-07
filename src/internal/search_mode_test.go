@@ -2,7 +2,6 @@ package internal
 
 import (
 	"fmt"
-	"os"
 	"path/filepath"
 	"testing"
 
@@ -35,6 +34,13 @@ func drainSearchResults(t *testing.T, m *model, cmd tea.Cmd) {
 			cmds = append(cmds, nextCmd)
 		}
 	}
+}
+
+func isolateToggleDotFile(t *testing.T) {
+	t.Helper()
+	old := variable.ToggleDotFile
+	variable.SetToggleDotFile(filepath.Join(t.TempDir(), "toggleDotFile"))
+	t.Cleanup(func() { variable.SetToggleDotFile(old) })
 }
 
 func searchTestDir(t *testing.T) string {
@@ -265,12 +271,7 @@ func TestSearchModeToggleHidden(t *testing.T) {
 		filepath.Join(root, ".hidden_main.go"),
 	)
 
-	// Isolate persisted toggle.
-	oldToggleFile := variable.ToggleDotFile
-	//nolint:reassign // isolate persisted toggle for test
-	variable.ToggleDotFile = filepath.Join(t.TempDir(), "toggleDotFile")
-	//nolint:reassign // restore persisted toggle after test
-	t.Cleanup(func() { variable.ToggleDotFile = oldToggleFile })
+	isolateToggleDotFile(t)
 
 	m := defaultTestModel(root)
 	require.False(t, m.fileModel.DisplayDotFiles)
@@ -310,12 +311,9 @@ func TestSearchModeToggleHidden(t *testing.T) {
 	require.Len(t, panel.Search.Results, 1)
 	assert.Equal(t, "main.go", panel.Search.Results[0].Path)
 
-	// ctrl+. with Text degrades to typing.
 	TeaUpdate(m, tea.KeyPressMsg{Code: '.', Mod: tea.ModCtrl, Text: "."})
 	assert.Equal(t, "main.", panel.SearchBar.Value())
 	assert.False(t, m.fileModel.DisplayDotFiles, "must not toggle")
-
-	_ = os.Remove(variable.ToggleDotFile)
 }
 
 func TestSearchModeToggleHiddenPreservesCursor(t *testing.T) {
@@ -326,12 +324,7 @@ func TestSearchModeToggleHiddenPreservesCursor(t *testing.T) {
 		filepath.Join(root, ".hidden_main.go"),
 	)
 
-	// Isolate persisted toggle.
-	oldToggleFile := variable.ToggleDotFile
-	//nolint:reassign // isolate persisted toggle for test
-	variable.ToggleDotFile = filepath.Join(t.TempDir(), "toggleDotFile")
-	//nolint:reassign // restore persisted toggle after test
-	t.Cleanup(func() { variable.ToggleDotFile = oldToggleFile })
+	isolateToggleDotFile(t)
 
 	m := defaultTestModel(root)
 	require.False(t, m.fileModel.DisplayDotFiles)
@@ -347,15 +340,12 @@ func TestSearchModeToggleHiddenPreservesCursor(t *testing.T) {
 	require.Equal(t, 1, panel.Search.Cursor)
 	selected := panel.Search.Results[1].Path
 
-	// Toggle rewalks; the selected path is still present and stays selected.
 	toggleCmd := TeaUpdate(m, tea.KeyPressMsg{Code: '.', Mod: tea.ModAlt})
 	assert.Equal(t, "main", panel.SearchBar.Value(), "query must be preserved")
 	drainSearchResults(t, m, toggleCmd)
 	require.True(t, panel.Search.Done)
 	require.NotNil(t, panel.GetSearchCursorResult())
 	assert.Equal(t, selected, panel.GetSearchCursorResult().Path, "cursor must follow selection")
-
-	_ = os.Remove(variable.ToggleDotFile)
 }
 
 func TestSearchModeDoubleToggleKeepsSelection(t *testing.T) {
@@ -365,11 +355,7 @@ func TestSearchModeDoubleToggleKeepsSelection(t *testing.T) {
 		filepath.Join(root, "main_test.go"),
 		filepath.Join(root, ".hidden_main.go"),
 	)
-	oldToggleFile := variable.ToggleDotFile
-	//nolint:reassign // isolate persisted toggle for test
-	variable.ToggleDotFile = filepath.Join(t.TempDir(), "toggleDotFile")
-	//nolint:reassign // restore persisted toggle after test
-	t.Cleanup(func() { variable.ToggleDotFile = oldToggleFile })
+	isolateToggleDotFile(t)
 
 	m := defaultTestModel(root)
 	TeaUpdate(m, utils.TeaRuneKeyMsg(common.Hotkeys.SearchMode[0]))
@@ -388,15 +374,10 @@ func TestSearchModeDoubleToggleKeepsSelection(t *testing.T) {
 }
 
 func TestSearchModeAcceptedToggleBindingsFire(t *testing.T) {
-	oldToggleFile := variable.ToggleDotFile
-	//nolint:reassign // isolate persisted toggle for test
-	variable.ToggleDotFile = filepath.Join(t.TempDir(), "toggleDotFile")
-	//nolint:reassign // restore persisted toggle after test
-	t.Cleanup(func() { variable.ToggleDotFile = oldToggleFile })
+	isolateToggleDotFile(t)
 	oldBindings := common.Hotkeys.SearchToggleHidden
 	t.Cleanup(func() { common.Hotkeys.SearchToggleHidden = oldBindings })
 
-	// Key messages as Bubble Tea decodes each binding from a legacy terminal.
 	for binding, key := range map[string]tea.KeyPressMsg{
 		"alt+.":       {Code: '.', Mod: tea.ModAlt},
 		"ctrl+n":      {Code: 'n', Mod: tea.ModCtrl},

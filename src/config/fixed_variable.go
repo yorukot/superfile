@@ -90,6 +90,10 @@ func SetChooserFile(path string) {
 	ChooserFile = path
 }
 
+func SetToggleDotFile(path string) {
+	ToggleDotFile = path
+}
+
 func UpdateVarFromCliArgs(c *cli.Command) {
 	// Setting the config file path
 	configFileArg := c.String("config-file")
