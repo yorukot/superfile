@@ -20,13 +20,9 @@ type walker struct {
 	unreadable    *int
 	visit         func(relPath string, isDir bool)
 	pending       []walkDir
-	// Real paths of directories walked outside the root.
-	followed map[string]struct{}
+	followed      map[string]struct{}
 }
 
-// walk visits entries under root relative to root. It follows a symlinked dir
-// only when the target is outside root and not walked yet. It counts and skips
-// unreadable dirs. It stops when ctx cancels.
 func walk(ctx context.Context, root string, includeHidden bool, unreadable *int,
 	visit func(relPath string, isDir bool)) {
 	rootReal, err := filepath.EvalSymlinks(root)
@@ -98,35 +94,32 @@ func (w *walker) followSymlink(link walkDir) (walkDir, bool) {
 		return walkDir{}, false
 	}
 	w.visit(link.rel, true)
-	real, err := filepath.EvalSymlinks(link.abs)
+	targetReal, err := filepath.EvalSymlinks(link.abs)
 	if err != nil {
 		*w.unreadable++
 		return walkDir{}, false
 	}
-	if isWithin(real, w.rootReal) || isWithin(w.rootReal, real) {
+	if isWithin(targetReal, w.rootReal) || isWithin(w.rootReal, targetReal) {
 		return walkDir{}, false
 	}
-	if !w.enter(real) {
+	if !w.enter(targetReal) {
 		return walkDir{}, false
 	}
-	link.real = real
+	link.real = targetReal
 	return link, true
 }
 
-// Reports whether the walk should read the directory at real. A directory
-// outside the root is read once, however many links reach it.
-func (w *walker) enter(real string) bool {
-	if isWithin(real, w.rootReal) {
+func (w *walker) enter(dirReal string) bool {
+	if isWithin(dirReal, w.rootReal) {
 		return true
 	}
-	if _, seen := w.followed[real]; seen {
+	if _, seen := w.followed[dirReal]; seen {
 		return false
 	}
-	w.followed[real] = struct{}{}
+	w.followed[dirReal] = struct{}{}
 	return true
 }
 
-// Reports whether path is dir or inside it.
 func isWithin(path, dir string) bool {
 	rel, err := filepath.Rel(dir, path)
 	if err != nil {

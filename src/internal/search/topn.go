@@ -9,19 +9,16 @@ type rankedResult struct {
 	order  int64
 }
 
-// Keeps best results. Ties break by arrival. Use from one goroutine.
 type topN struct {
 	limit int
-	items []rankedResult // min-heap, worst kept result at front
+	items []rankedResult
 	order int64
 }
 
-// Makes an empty ranking that keeps at most limit results.
 func newTopN(limit int) *topN {
 	return &topN{limit: limit}
 }
 
-// Keeps the result when it beats the worst one held so far.
 func (t *topN) add(r Result) {
 	item := rankedResult{result: r, order: t.order}
 	t.order++

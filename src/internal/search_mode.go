@@ -113,8 +113,8 @@ func isSearchTypingKey(msg tea.KeyPressMsg) bool {
 	return mods == 0
 }
 
-// Reports binding match. Typing keys stay in the query. It also compares the
-// Text-less form for terminals that report modifiers with Text set.
+// The Windows console reports AltGr (ctrl+alt) keys with Text set, so the
+// Text-less form is compared as well.
 func searchKeyMatchesAction(msg tea.KeyPressMsg, bindings []string) bool {
 	if isSearchTypingKey(msg) {
 		return false

@@ -7,25 +7,21 @@ import (
 	"strings"
 )
 
-// Modifiers a hotkey string can name. Only ctrl, alt and shift reach the app
-// without the Kitty keyboard protocol.
-var hotkeyModifiers = []string{"ctrl", "alt", "shift", "super", "meta", "hyper"} //nolint:gochecknoglobals // static list
+var hotkeyModifiers = []string{ //nolint:gochecknoglobals // static list
+	"ctrl", "alt", "shift", "super", "meta", "hyper",
+}
 
-// Symbols that keep their own key code with ctrl. Bubble Tea decodes the
-// control byte of each other symbol as another key. See ctrlKeyArrivals.
+// Symbols whose ctrl combo has its own control byte that Bubble Tea decodes
+// back to the combo. Other symbols have none, or share one (ctrlKeyArrivals).
 const ctrlSymbolsDelivered = `\]^_`
 
 // What Bubble Tea reports for ctrl+<key> when the control byte is shared with another key.
 var ctrlKeyArrivals = map[string]string{ //nolint:gochecknoglobals // static lookup
-	"i":         "tab",
-	"m":         "enter",
-	"[":         "esc",
-	"@":         "ctrl+space",
-	"?":         "backspace",
-	"enter":     "enter",
-	"tab":       "tab",
-	"esc":       "esc",
-	"backspace": "backspace",
+	"i": "tab",
+	"m": "enter",
+	"[": "esc",
+	"@": "ctrl+space",
+	"?": "backspace",
 }
 
 // ValidateSearchToggleHidden returns an error naming the first binding that
@@ -46,7 +42,7 @@ func searchToggleHiddenProblem(binding string) error {
 	parts := strings.Split(binding, "+")
 	mods, key := parts[:len(parts)-1], parts[len(parts)-1]
 	if len(mods) == 0 {
-		return errors.New("use a combo with alt or ctrl, such as alt+.")
+		return errors.New("use a combo with alt or ctrl, such as alt+. or ctrl+n")
 	}
 	if key == "" || slices.Contains(hotkeyModifiers, key) {
 		return errors.New("add a key after the modifiers")
@@ -71,6 +67,8 @@ func searchToggleHiddenProblem(binding string) error {
 		return nil
 	case ctrlKeyArrivals[key] != "":
 		return fmt.Errorf("terminals send ctrl+%s as %s", key, ctrlKeyArrivals[key])
+	case slices.Contains([]string{"enter", "tab", "esc", "backspace"}, key):
+		return fmt.Errorf("terminals send ctrl+%s as %s", key, key)
 	case !single:
 		return nil
 	case shift:

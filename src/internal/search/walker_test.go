@@ -204,7 +204,8 @@ func TestWalkSymlinkMeshVisitsEachEntryOnce(t *testing.T) {
 				continue
 			}
 			target := filepath.Join(root, fmt.Sprintf("d%d", j))
-			if err := os.Symlink(target, filepath.Join(root, fmt.Sprintf("d%d", i), fmt.Sprintf("l%d", j))); err != nil {
+			link := filepath.Join(root, fmt.Sprintf("d%d", i), fmt.Sprintf("l%d", j))
+			if err := os.Symlink(target, link); err != nil {
 				t.Fatal(err)
 			}
 		}

@@ -60,8 +60,7 @@ type searchState struct {
 	Done           bool
 	Cursor         int
 	RenderIndex    int
-	// Selection to restore after a rewalk, or nil.
-	restore *searchSelection
+	restore        *searchSelection
 }
 
 type searchSelection struct {

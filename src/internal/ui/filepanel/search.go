@@ -40,23 +40,18 @@ func (m *Model) ExitSearchMode() {
 	m.SearchBar.SetValue("")
 }
 
-// Merges a background progress snapshot into the session, keeping the cursor valid.
 func (m *Model) ApplySearchProgress(p search.Progress) {
 	m.Search.Results = p.Results
 	m.Search.MatchCount = p.MatchCount
 	m.Search.UnreadableDirs = p.UnreadableDirs
 	m.Search.Done = p.Done
+	m.Search.Cursor = m.clampSearchCursor(m.Search.Cursor)
 	if len(m.Search.Results) == 0 {
-		m.Search.Cursor = 0
 		m.Search.RenderIndex = 0
-	} else {
-		m.Search.Cursor = m.clampSearchCursor(m.Search.Cursor)
 	}
 	m.restoreSearchSelection()
 }
 
-// Reselects the pre-rewalk selection. Same path wins. Once done, it
-// falls back to the old cursor index. While streaming it keeps waiting.
 func (m *Model) restoreSearchSelection() {
 	restore := m.Search.restore
 	if restore == nil {
@@ -77,9 +72,8 @@ func (m *Model) restoreSearchSelection() {
 	}
 }
 
-// Limits cursor to a valid result index. Results must not be empty.
 func (m *Model) clampSearchCursor(cursor int) int {
-	return min(max(cursor, 0), len(m.Search.Results)-1)
+	return max(min(cursor, len(m.Search.Results)-1), 0)
 }
 
 // Returns the result under the cursor, or nil when there are no results.

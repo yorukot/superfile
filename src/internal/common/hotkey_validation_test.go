@@ -30,6 +30,7 @@ func TestValidateSearchToggleHiddenRejects(t *testing.T) {
 		"ctrl+.", "ctrl+alt+.", "ctrl+1",
 		"shift+a", "shift+.", "shift+space",
 		"ctrl+i", "ctrl+m", "ctrl+[", "ctrl+?", "ctrl+@",
+		"ctrl+enter", "ctrl+tab", "ctrl+esc", "ctrl+backspace",
 		"ctrl+shift+a",
 		"super+x", "meta+x", "hyper+x",
 		"alt+A", "Ctrl+n",
