@@ -29,17 +29,13 @@ class SearchModeTest(GenericTestImpl):
         )
 
     def search_and_wait(self, query: str) -> None:
-        # Z opens search. Wait for debounce and walk before using results.
         self.env.spf_mgr.send_text_input("Z")
         time.sleep(tconst.KEY_DELAY)
         self.env.spf_mgr.send_text_input(query)
         time.sleep(1.0)
 
     def create_file(self, name: str) -> None:
-        # Prompt eats the first keypress. Backspace absorbs it.
         self.env.spf_mgr.send_special_input(keys.KEY_CTRL_N)
-        time.sleep(tconst.KEY_DELAY)
-        self.env.spf_mgr.send_special_input(keys.KEY_BACKSPACE)
         time.sleep(tconst.KEY_DELAY)
         self.env.spf_mgr.send_text_input(name)
         time.sleep(tconst.KEY_DELAY)
@@ -62,8 +58,7 @@ class SearchModeTest(GenericTestImpl):
         time.sleep(tconst.OPERATION_DELAY)
         assert self.env.fs_mgr.check_exists(DIR1 / "main(1).go"), "copied main.go should be in dir1"
 
-        # Dir result becomes focused dir.
-        self.env.spf_mgr.send_text_input("h")  # Back to the search root
+        self.env.spf_mgr.send_text_input("h")
         time.sleep(tconst.KEY_DELAY)
         self.search_and_wait("deep")
         self.env.spf_mgr.send_special_input(keys.KEY_ENTER)
