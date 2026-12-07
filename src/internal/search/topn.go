@@ -1,11 +1,16 @@
 package search
 
-import "sort"
+import (
+	"sort"
+	"strings"
+	"unicode/utf8"
+)
 
 const ResultLimit = 5000
 
 type rankedResult struct {
 	result Result
+	length int
 	order  int64
 }
 
@@ -20,7 +25,7 @@ func newTopN(limit int) *topN {
 }
 
 func (t *topN) add(r Result) {
-	item := rankedResult{result: r, order: t.order}
+	item := rankedResult{result: r, length: utf8.RuneCountInString(strings.TrimSpace(r.Path)), order: t.order}
 	t.order++
 	if len(t.items) < t.limit {
 		t.items = append(t.items, item)
@@ -34,9 +39,13 @@ func (t *topN) add(r Result) {
 	t.siftDown(0)
 }
 
+// Orders like fzf's default sort (score, then length), then by arrival.
 func outranks(a, b rankedResult) bool {
 	if a.result.Score != b.result.Score {
 		return a.result.Score > b.result.Score
+	}
+	if a.length != b.length {
+		return a.length < b.length
 	}
 	return a.order < b.order
 }
