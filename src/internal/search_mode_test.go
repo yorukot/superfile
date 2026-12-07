@@ -344,6 +344,35 @@ func TestSearchModeToggleHiddenPreservesCursor(t *testing.T) {
 	_ = os.Remove(variable.ToggleDotFile)
 }
 
+func TestSearchModeDoubleToggleKeepsSelection(t *testing.T) {
+	root := t.TempDir()
+	utils.SetupFiles(t,
+		filepath.Join(root, "main.go"),
+		filepath.Join(root, "main_test.go"),
+		filepath.Join(root, ".hidden_main.go"),
+	)
+	oldToggleFile := variable.ToggleDotFile
+	//nolint:reassign // isolate persisted toggle for test
+	variable.ToggleDotFile = filepath.Join(t.TempDir(), "toggleDotFile")
+	//nolint:reassign // restore persisted toggle after test
+	t.Cleanup(func() { variable.ToggleDotFile = oldToggleFile })
+
+	m := defaultTestModel(root)
+	TeaUpdate(m, utils.TeaRuneKeyMsg(common.Hotkeys.SearchMode[0]))
+	panel := m.getFocusedFilePanel()
+	drainSearchResults(t, m, typeSearchQuery(t, m, "main"))
+	TeaUpdate(m, tea.KeyPressMsg{Code: tea.KeyDown})
+	selected := panel.GetSearchCursorResult().Path
+
+	TeaUpdate(m, tea.KeyPressMsg{Code: '.', Mod: tea.ModAlt})
+	secondToggle := TeaUpdate(m, tea.KeyPressMsg{Code: '.', Mod: tea.ModAlt})
+	drainSearchResults(t, m, secondToggle)
+
+	require.NotNil(t, panel.GetSearchCursorResult())
+	assert.Equal(t, selected, panel.GetSearchCursorResult().Path,
+		"a second toggle before results arrive must keep the first selection")
+}
+
 func TestSearchModeNavKeysKeepQuery(t *testing.T) {
 	root := searchTestDir(t)
 	m := defaultTestModel(root)
