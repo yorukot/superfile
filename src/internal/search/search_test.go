@@ -223,7 +223,7 @@ func TestRunStopsOnCancellation(t *testing.T) {
 func TestRunResultCap(t *testing.T) {
 	root := t.TempDir()
 	for i := range ResultLimit + 100 {
-		name := "m" + string(rune('0'+i%10)) + string(rune('0'+i/10)) + ".txt"
+		name := fmt.Sprintf("m%05d.txt", i)
 		if err := os.WriteFile(filepath.Join(root, name), nil, 0o644); err != nil {
 			t.Fatal(err)
 		}
