@@ -33,52 +33,52 @@ func (m *model) searchModeEnter() tea.Cmd {
 
 // Closes recursive search and restores the panel listing.
 func (m *model) searchModeExit() {
+	m.closeSearch()
+	m.fileModel.UpdateFilePanelsIfNeeded(true)
+}
+
+// Stops the walk and leaves search mode without reloading the listing.
+func (m *model) closeSearch() {
 	if m.searchCancel != nil {
 		m.searchCancel()
 		m.searchCancel = nil
 	}
 	m.searchReqID = m.nextIoReqCnt()
 	m.getFocusedFilePanel().ExitSearchMode()
-	m.fileModel.UpdateFilePanelsIfNeeded(true)
 }
 
 // Opens cursor result. Dirs become focused dir. Files focus in parent dir.
 func (m *model) searchModeConfirm() {
 	panel := m.getFocusedFilePanel()
-	if panel.SearchBar.Value() == "" {
+	result := panel.GetSearchCursorResult()
+	if panel.SearchBar.Value() == "" || result == nil {
 		m.searchModeExit()
 		return
 	}
-	root := panel.Search.Root
-	result := panel.GetSearchCursorResult()
-	m.searchModeExit()
-	if result == nil {
-		return
-	}
-	targetPath := filepath.Join(root, result.Path)
+	targetPath := filepath.Join(panel.Search.Root, result.Path)
+	m.closeSearch()
+	defer m.fileModel.UpdateFilePanelsIfNeeded(true)
 
 	if !result.Dir && variable.ChooserFile != "" {
-		if err := m.chooserFileWriteAndQuit(targetPath); err == nil {
+		err := m.chooserFileWriteAndQuit(targetPath)
+		if err == nil {
 			return
-		} else {
-			slog.Error("Error while writing to chooser file, continuing with navigation", "error", err)
 		}
+		slog.Error("Error while writing to chooser file, continuing with navigation", "error", err)
 	}
 
 	if result.Dir {
-		err := m.updateCurrentFilePanelDir(targetPath)
-		if err != nil {
+		if err := m.updateCurrentFilePanelDir(targetPath); err != nil {
 			slog.Error("Error while opening search result directory", "error", err)
 		}
 		return
 	}
 
-	err := m.updateCurrentFilePanelDir(filepath.Dir(targetPath))
-	if err != nil {
+	if err := m.updateCurrentFilePanelDir(filepath.Dir(targetPath)); err != nil {
 		slog.Error("Error while opening search result file", "error", err)
 		return
 	}
-	m.getFocusedFilePanel().TargetFile = filepath.Base(targetPath)
+	panel.TargetFile = filepath.Base(targetPath)
 }
 
 // Routes search keys. Single printables stay as query text. See isSearchTypingKey.
