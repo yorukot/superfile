@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -378,28 +379,44 @@ func TestSearchModeAcceptedToggleBindingsFire(t *testing.T) {
 	oldBindings := common.Hotkeys.SearchToggleHidden
 	t.Cleanup(func() { common.Hotkeys.SearchToggleHidden = oldBindings })
 
-	for binding, key := range map[string]tea.KeyPressMsg{
-		"alt+.":       {Code: '.', Mod: tea.ModAlt},
-		"ctrl+n":      {Code: 'n', Mod: tea.ModCtrl},
-		"ctrl+j":      {Code: 'j', Mod: tea.ModCtrl},
-		"ctrl+h":      {Code: 'h', Mod: tea.ModCtrl},
-		"ctrl+space":  {Code: tea.KeySpace, Mod: tea.ModCtrl},
-		"ctrl+]":      {Code: ']', Mod: tea.ModCtrl},
-		"alt+shift+a": {Code: 'a', Mod: tea.ModAlt | tea.ModShift},
-		"shift+tab":   {Code: tea.KeyTab, Mod: tea.ModShift},
+	// Bytes a legacy terminal sends for each binding.
+	for binding, input := range map[string]string{
+		"alt+.":         "\x1b.",
+		"alt+!":         "\x1b!",
+		"ctrl+n":        "\x0e",
+		"ctrl+j":        "\x0a",
+		"ctrl+h":        "\x08",
+		"ctrl+space":    "\x00",
+		"ctrl+]":        "\x1d",
+		"ctrl+alt+a":    "\x1b\x01",
+		"alt+shift+a":   "\x1bA",
+		"alt+space":     "\x1b ",
+		"alt+enter":     "\x1b\r",
+		"alt+backspace": "\x1b\x7f",
+		"shift+tab":     "\x1b[Z",
+		"shift+up":      "\x1b[1;2A",
+		"ctrl+up":       "\x1b[1;5A",
+		"shift+f5":      "\x1b[15;2~",
+		"ctrl+f1":       "\x1b[1;5P",
+		"shift+delete":  "\x1b[3;2~",
 	} {
 		t.Run(binding, func(t *testing.T) {
 			require.NoError(t, common.ValidateSearchToggleHidden([]string{binding}))
+			var decoder uv.EventDecoder
+			_, event := decoder.Decode([]byte(input))
+			key, ok := event.(uv.KeyPressEvent)
+			require.True(t, ok, "decoded %T", event)
+
 			common.Hotkeys.SearchToggleHidden = []string{binding}
 			m := defaultTestModel(t.TempDir())
 			TeaUpdate(m, utils.TeaRuneKeyMsg(common.Hotkeys.SearchMode[0]))
 			typeSearchQuery(t, m, "x")
 			before := m.fileModel.DisplayDotFiles
 
-			TeaUpdate(m, key)
+			TeaUpdate(m, tea.KeyPressMsg(key))
 
 			assert.NotEqual(t, before, m.fileModel.DisplayDotFiles, "binding should toggle hidden files")
-			assert.Equal(t, "x", m.getFocusedFilePanel().SearchBar.Value(), "binding must not type into the query")
+			assert.Equal(t, "x", m.getFocusedFilePanel().SearchBar.Value(), "binding must not change the query")
 		})
 	}
 }

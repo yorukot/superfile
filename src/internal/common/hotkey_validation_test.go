@@ -17,6 +17,13 @@ func TestValidateSearchToggleHiddenAccepts(t *testing.T) {
 		{"ctrl+space", ""},
 		{"ctrl+]", ""},
 		{"alt+shift+a", ""},
+		{"ctrl+alt+a", ""},
+		{"alt+space", ""},
+		{"alt+enter", ""},
+		{"alt+tab", ""},
+		{"shift+up", ""},
+		{"shift+f5", ""},
+		{"alt+!", ""},
 		{"shift+tab", ""},
 		{"", ""},
 	} {
@@ -35,6 +42,12 @@ func TestValidateSearchToggleHiddenRejects(t *testing.T) {
 		"ctrl+shift+a",
 		"super+x", "meta+x", "hyper+x",
 		"alt+A", "Ctrl+n",
+		"alt+ctrl+a", "shift+alt+a", "alt+alt+x", "ctrl+ctrl+n",
+		"alt+shift+1", "alt+shift+.",
+		"alt+shift+,", "alt+shift+space", "ctrl+alt+shift+1",
+		"alt+esc", "alt+[", "alt+]", "alt+_", "alt+^", "alt+shift+o", "alt+shift+p", "alt+shift+x",
+		"shift+enter", "shift+esc", "shift+backspace",
+		"alt+spcae", "ctrl+f99",
 	} {
 		assert.Error(t, ValidateSearchToggleHidden([]string{"alt+.", binding}), binding)
 	}
@@ -42,12 +55,16 @@ func TestValidateSearchToggleHiddenRejects(t *testing.T) {
 
 func TestValidateSearchToggleHiddenNamesTheProblem(t *testing.T) {
 	for binding, reason := range map[string]string{
-		"Ctrl+n":     `"Ctrl" is not a modifier`,
-		"alt+A":      "lower case",
-		"ctrl+m":     "as enter",
-		"ctrl+enter": "as enter",
-		"shift+a":    "types into the search query",
-		"ctrl+.":     "Use alt+.",
+		"Ctrl+n":      `"Ctrl" is not a modifier`,
+		"alt+A":       "lower case",
+		"ctrl+m":      "as enter",
+		"ctrl+enter":  "as enter",
+		"shift+a":     "types into the search query",
+		"ctrl+.":      "Use alt+.",
+		"alt+ctrl+a":  `write it as "ctrl+alt+a"`,
+		"alt+spcae":   `"spcae" is not a key`,
+		"alt+shift+1": "shifted character",
+		"shift+enter": "as enter",
 	} {
 		err := ValidateSearchToggleHidden([]string{binding})
 		require.Error(t, err, binding)
