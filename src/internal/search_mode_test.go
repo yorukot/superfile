@@ -1,6 +1,7 @@
 package internal
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -145,6 +146,26 @@ func TestSearchModeConfirmFile(t *testing.T) {
 	assert.Equal(t, idx, panel.GetCursor(), "cursor should focus the opened file")
 	assert.Empty(t, panel.TargetFile, "target file should be consumed by the reload")
 	assert.Empty(t, panel.SearchBar.Value())
+}
+
+func TestSearchModeConfirmFileFocusesInLargeDir(t *testing.T) {
+	root := t.TempDir()
+	files := []string{filepath.Join(root, "target.txt")}
+	// Above ReRenderChunkDivisor entries, so a second refresh waits a second.
+	for i := range 150 {
+		files = append(files, filepath.Join(root, fmt.Sprintf("file%03d.txt", i)))
+	}
+	utils.SetupFiles(t, files...)
+	m := defaultTestModel(root)
+	TeaUpdate(m, utils.TeaRuneKeyMsg(common.Hotkeys.SearchMode[0]))
+	drainSearchResults(t, m, typeSearchQuery(t, m, "target"))
+	panel := m.getFocusedFilePanel()
+	require.Equal(t, "target.txt", panel.GetSearchCursorResult().Path)
+
+	TeaUpdate(m, tea.KeyPressMsg{Code: tea.KeyEnter})
+
+	assert.Equal(t, "target.txt", panel.GetFocusedItem().Name, "cursor should focus the opened file at once")
+	assert.Empty(t, panel.TargetFile)
 }
 
 func TestSearchModeConfirmDir(t *testing.T) {
