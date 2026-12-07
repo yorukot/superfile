@@ -181,6 +181,16 @@ func getData() []hotkeydata { //nolint: funlen // This should be self contained
 			hotkeyWorkType: globalType,
 		},
 		{
+			hotkey:         common.Hotkeys.SearchMode,
+			description:    "Search all paths below the current directory",
+			hotkeyWorkType: globalType,
+		},
+		{
+			hotkey:         common.Hotkeys.SearchToggleHidden,
+			description:    "Toggle dot file display in recursive search",
+			hotkeyWorkType: globalType,
+		},
+		{
 			hotkey:         common.Hotkeys.ChangePanelMode,
 			description:    "Change between selection mode or normal mode",
 			hotkeyWorkType: globalType,

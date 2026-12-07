@@ -1,0 +1,203 @@
+package internal
+
+import (
+	"context"
+	"log/slog"
+	"path/filepath"
+	"time"
+	"unicode"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/yorukot/superfile/src/internal/common"
+	"github.com/yorukot/superfile/src/internal/search"
+
+	variable "github.com/yorukot/superfile/src/config"
+)
+
+const searchDebounceDelay = 120 * time.Millisecond
+
+const searchChannelSize = 4
+
+func (m *model) searchModeEnter() tea.Cmd {
+	panel := m.getFocusedFilePanel()
+	panel.EnterSearchMode()
+	panel.SearchBar.SetWidth(m.fileModel.SinglePanelWidth - common.InnerPadding)
+	m.firstTextInput = true
+	return m.restartSearchCmd()
+}
+
+func (m *model) searchModeExit() {
+	m.closeSearch()
+	m.fileModel.UpdateFilePanelsIfNeeded(true)
+}
+
+func (m *model) closeSearch() {
+	if m.searchCancel != nil {
+		m.searchCancel()
+		m.searchCancel = nil
+	}
+	m.searchReqID = m.nextIoReqCnt()
+	m.getFocusedFilePanel().ExitSearchMode()
+}
+
+func (m *model) searchModeConfirm() {
+	panel := m.getFocusedFilePanel()
+	result := panel.GetSearchCursorResult()
+	if panel.SearchBar.Value() == "" || result == nil {
+		m.searchModeExit()
+		return
+	}
+	targetPath := filepath.Join(panel.Search.Root, result.Path)
+	m.closeSearch()
+	defer m.fileModel.UpdateFilePanelsIfNeeded(true)
+
+	if !result.Dir && variable.ChooserFile != "" {
+		err := m.chooserFileWriteAndQuit(targetPath)
+		if err == nil {
+			return
+		}
+		slog.Error("Error while writing to chooser file, continuing with navigation", "error", err)
+	}
+
+	if result.Dir {
+		if err := m.updateCurrentFilePanelDir(targetPath); err != nil {
+			slog.Error("Error while opening search result directory", "error", err)
+		}
+		return
+	}
+
+	if err := m.updateCurrentFilePanelDir(filepath.Dir(targetPath)); err != nil {
+		slog.Error("Error while opening search result file", "error", err)
+		return
+	}
+	panel.TargetFile = filepath.Base(targetPath)
+}
+
+func (m *model) searchModeKey(msg tea.KeyPressMsg) tea.Cmd {
+	panel := m.getFocusedFilePanel()
+	switch {
+	case searchKeyMatchesAction(msg, common.Hotkeys.CancelTyping):
+		m.searchModeExit()
+		return nil
+	case searchKeyMatchesAction(msg, common.Hotkeys.ConfirmTyping):
+		m.searchModeConfirm()
+		return nil
+	case searchKeyMatchesAction(msg, common.Hotkeys.SearchToggleHidden):
+		return m.toggleDotFileController()
+	case searchKeyMatchesAction(msg, common.Hotkeys.ListUp):
+		panel.SearchListUp()
+	case searchKeyMatchesAction(msg, common.Hotkeys.ListDown):
+		panel.SearchListDown()
+	case searchKeyMatchesAction(msg, common.Hotkeys.PageUp):
+		panel.SearchPgUp()
+	case searchKeyMatchesAction(msg, common.Hotkeys.PageDown):
+		panel.SearchPgDown()
+	}
+	return nil
+}
+
+func searchNavKey(msg tea.KeyPressMsg) bool {
+	return searchKeyMatchesAction(msg, common.Hotkeys.ListUp) ||
+		searchKeyMatchesAction(msg, common.Hotkeys.ListDown) ||
+		searchKeyMatchesAction(msg, common.Hotkeys.PageUp) ||
+		searchKeyMatchesAction(msg, common.Hotkeys.PageDown)
+}
+
+func isSearchTypingKey(msg tea.KeyPressMsg) bool {
+	r := []rune(msg.Text)
+	if len(r) != 1 || !unicode.IsPrint(r[0]) {
+		return false
+	}
+	mods := msg.Mod &^ (tea.ModShift | tea.ModCapsLock)
+	return mods == 0
+}
+
+// The Windows console reports AltGr (ctrl+alt) keys with Text set, so the
+// Text-less form is compared as well.
+func searchKeyMatchesAction(msg tea.KeyPressMsg, bindings []string) bool {
+	if isSearchTypingKey(msg) {
+		return false
+	}
+	for _, binding := range bindings {
+		if binding == "" {
+			continue
+		}
+		if msg.String() == binding {
+			return true
+		}
+		if (tea.KeyPressMsg{Code: msg.Code, Mod: msg.Mod}).String() == binding {
+			return true
+		}
+	}
+	return false
+}
+
+func (m *model) restartSearchCmd() tea.Cmd {
+	panel := m.getFocusedFilePanel()
+	if !panel.Search.Active {
+		return nil
+	}
+	if m.searchCancel != nil {
+		m.searchCancel()
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	m.searchCancel = cancel
+	reqID := m.nextIoReqCnt()
+	m.searchReqID = reqID
+
+	ch := make(chan search.Progress, searchChannelSize)
+	m.searchChan = ch
+
+	root := panel.Search.Root
+	query := panel.SearchBar.Value()
+	includeHidden := m.fileModel.DisplayDotFiles
+
+	panel.ResetSearchStateKeepingSelection()
+	go func() {
+		defer close(ch)
+		select {
+		case <-time.After(searchDebounceDelay):
+		case <-ctx.Done():
+			return
+		}
+		search.Run(ctx, root, query, includeHidden, func(p search.Progress) {
+			select {
+			case ch <- p:
+			case <-ctx.Done():
+			}
+		})
+	}()
+
+	return m.searchPumpCmd(ch, reqID)
+}
+
+func (m *model) searchPumpCmd(ch <-chan search.Progress, reqID int) tea.Cmd {
+	return func() tea.Msg {
+		p, ok := <-ch
+		if !ok {
+			return nil
+		}
+		return NewSearchProgressMsg(p, reqID)
+	}
+}
+
+func (m *model) applySearchProgress(msg SearchProgressMsg) tea.Cmd {
+	if msg.GetReqID() != m.searchReqID {
+		return nil
+	}
+	panel := m.getFocusedFilePanel()
+	if !panel.Search.Active {
+		return nil
+	}
+	panel.ApplySearchProgress(msg.progress)
+	if msg.progress.Done {
+		if m.searchCancel != nil {
+			m.searchCancel()
+			m.searchCancel = nil
+		}
+		return nil
+	}
+	return m.searchPumpCmd(m.searchChan, msg.GetReqID())
+}

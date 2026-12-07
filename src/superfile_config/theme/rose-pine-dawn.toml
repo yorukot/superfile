@@ -75,3 +75,6 @@ correct = "#286983"
 error = "#b4637a"
 hint = "#56949f"
 cancel = "#797593"
+
+#-- Search Mode
+search_mode_highlight = "#56949f"

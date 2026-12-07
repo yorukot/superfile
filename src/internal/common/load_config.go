@@ -190,6 +190,17 @@ func LoadHotkeysFile(ignoreMissingFields bool) {
 				),
 			)
 		}
+
+		validateSearchToggleHidden(field.Name, hotkeysList)
+	}
+}
+
+func validateSearchToggleHidden(fieldName string, hotkeysList []string) {
+	if fieldName != "SearchToggleHidden" {
+		return
+	}
+	if err := ValidateSearchToggleHidden(hotkeysList); err != nil {
+		utils.PrintlnAndExit(LoadHotkeysError(fieldName, err.Error()))
 	}
 }
 

@@ -7,6 +7,7 @@ import (
 	"charm.land/bubbles/v2/textinput"
 	"charm.land/lipgloss/v2"
 
+	"github.com/yorukot/superfile/src/internal/search"
 	"github.com/yorukot/superfile/src/internal/ui/sortmodel"
 )
 
@@ -38,6 +39,7 @@ type Model struct {
 	Rename             textinput.Model
 	Renaming           bool
 	SearchBar          textinput.Model
+	Search             searchState
 	LastTimeGetElement time.Time
 	TargetFile         string             // filename to position cursor on after load
 	columns            []columnDefinition // columns for rendering
@@ -47,6 +49,23 @@ type Model struct {
 type directoryRecord struct {
 	directoryCursor int
 	directoryRender int
+}
+
+type searchState struct {
+	Active         bool
+	Root           string
+	Results        []search.Result
+	MatchCount     int64
+	UnreadableDirs int
+	Done           bool
+	Cursor         int
+	RenderIndex    int
+	restore        *searchSelection
+}
+
+type searchSelection struct {
+	path   string
+	cursor int
 }
 
 // Element within a file panel
