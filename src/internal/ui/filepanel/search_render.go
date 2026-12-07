@@ -145,7 +145,8 @@ func (m *Model) renderSearchStatusLine() string {
 	fmt.Fprintf(&status, " %d found", found)
 	if !m.Search.Done && shown > 0 {
 		status.WriteString(" | scanning...")
-	} else if m.Search.UnreadableDirs > 0 {
+	}
+	if m.Search.UnreadableDirs > 0 {
 		fmt.Fprintf(&status, " | skipped %d unreadable", m.Search.UnreadableDirs)
 	}
 	if m.Search.MatchCount > int64(shown) {
