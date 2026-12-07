@@ -251,3 +251,31 @@ func TestMatchBatchStarIsLiteral(t *testing.T) {
 		t.Errorf("*.go matched %v, want [notes/todo*.go]", matches)
 	}
 }
+
+func TestRunKeepsFzfTiebreakAcrossBatches(t *testing.T) {
+	root := t.TempDir()
+	files := []string{"a/x-match", "z/x"}
+	// Sorted between the two tied paths, so they land in different batches.
+	for i := range matchBatchSize {
+		files = append(files, fmt.Sprintf("m/%03d", i))
+	}
+	for _, rel := range files {
+		if err := os.MkdirAll(filepath.Join(root, filepath.Dir(rel)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(root, rel), nil, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	snapshots := runCollect(t, context.Background(), root, "'x", false)
+	last := snapshots[len(snapshots)-1]
+	var order []string
+	for _, r := range last.Results {
+		if r.Path == "a/x-match" || r.Path == "z/x" {
+			order = append(order, r.Path)
+		}
+	}
+	if len(order) != 2 || order[0] != "z/x" {
+		t.Errorf("tied results ordered %v, want the shorter z/x first, as fzf ranks them", order)
+	}
+}

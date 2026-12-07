@@ -23,14 +23,15 @@ func TestTopNKeepsBestScores(t *testing.T) {
 	}
 }
 
-func TestTopNTiebreakByArrivalOrder(t *testing.T) {
-	top := newTopN(2)
-	top.add(Result{Path: "first", Score: 50})
+func TestTopNTiebreakByLengthThenArrival(t *testing.T) {
+	top := newTopN(3)
+	top.add(Result{Path: "first-long", Score: 50})
 	top.add(Result{Path: "second", Score: 50})
-	top.add(Result{Path: "third", Score: 60})
+	top.add(Result{Path: "third!", Score: 50})
+	top.add(Result{Path: "best", Score: 60})
 
 	got := top.sorted()
-	want := []string{"third", "first"}
+	want := []string{"best", "second", "third!"}
 	for i, path := range want {
 		if got[i].Path != path {
 			t.Errorf("result %d = %q, want %q", i, got[i].Path, path)
