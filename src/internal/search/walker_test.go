@@ -2,6 +2,7 @@ package search
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -69,12 +70,9 @@ func TestWalkVisitsAllVisibleEntries(t *testing.T) {
 		"broken":               true,
 	}
 	if runtime.GOOS != "windows" {
-		// Walk lists cycle but never descends. It walks link_to_sub.
+		// Links into the root are listed but not followed.
 		want["cycle"] = true
 		want["link_to_sub"] = true
-		want["link_to_sub/nested.txt"] = true
-		want["link_to_sub/deeper"] = true
-		want["link_to_sub/deeper/inner.txt"] = true
 	}
 	if len(paths) != len(want) {
 		t.Errorf("walked %d entries, want %d: %v", len(paths), len(want), paths)
@@ -188,6 +186,94 @@ func TestWalkDoesNotRevisitNestedSelfLink(t *testing.T) {
 		if hasPrefixPath(rel, "sub/self/") {
 			t.Errorf("revisited subtree through self-link: %q", rel)
 		}
+	}
+}
+
+func TestWalkSymlinkMeshVisitsEachEntryOnce(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("symlinks require privileges on windows")
+	}
+	const dirCount = 8
+	root := t.TempDir()
+	for i := range dirCount {
+		if err := os.Mkdir(filepath.Join(root, fmt.Sprintf("d%d", i)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for i := range dirCount {
+		for j := range dirCount {
+			if i == j {
+				continue
+			}
+			target := filepath.Join(root, fmt.Sprintf("d%d", j))
+			if err := os.Symlink(target, filepath.Join(root, fmt.Sprintf("d%d", i), fmt.Sprintf("l%d", j))); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	visited := 0
+	walk(ctx, root, false, new(int), func(string, bool) { visited++ })
+	if ctx.Err() != nil {
+		t.Fatal("walk did not finish within 5s")
+	}
+	// Each dir plus its links to every other dir.
+	if want := dirCount * dirCount; visited != want {
+		t.Errorf("visited %d entries, want %d", visited, want)
+	}
+}
+
+func TestWalkFollowsOutsideTargetOnce(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("symlinks require privileges on windows")
+	}
+	root := t.TempDir()
+	outside := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(outside, "inner"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(outside, "inner", "file.txt"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for link, target := range map[string]string{
+		"a":     outside,
+		"b":     outside,
+		"c":     filepath.Join(outside, "inner"),
+		"up":    filepath.Dir(root),
+		"self":  root,
+		"inner": filepath.Join(outside, "inner"),
+	} {
+		if err := os.Symlink(target, filepath.Join(root, link)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Symlink(root, filepath.Join(outside, "back")); err != nil {
+		t.Fatal(err)
+	}
+
+	counts := map[string]int{}
+	walk(context.Background(), root, false, new(int), func(rel string, _ bool) {
+		counts[rel]++
+	})
+	fileVisits, backVisits := 0, 0
+	for rel, count := range counts {
+		switch filepath.Base(rel) {
+		case "file.txt":
+			fileVisits += count
+		case "back":
+			backVisits += count
+		}
+		if hasPrefixPath(rel, "up/") || hasPrefixPath(rel, "self/") {
+			t.Errorf("walked into %q, which overlaps the search root", rel)
+		}
+	}
+	if fileVisits != 1 {
+		t.Errorf("file.txt visited %d times, want 1: %v", fileVisits, counts)
+	}
+	if backVisits != 1 {
+		t.Errorf("outside link back to root visited %d times, want 1: %v", backVisits, counts)
 	}
 }
 
