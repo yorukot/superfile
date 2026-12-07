@@ -430,6 +430,22 @@ func TestSearchModeAcceptedToggleBindingsFire(t *testing.T) {
 	}
 }
 
+func TestSearchModeEmptyStatesHideDirectoryError(t *testing.T) {
+	root := searchTestDir(t)
+	m := defaultTestModel(root)
+	TeaUpdate(m, utils.TeaRuneKeyMsg(common.Hotkeys.SearchMode[0]))
+	panel := m.getFocusedFilePanel()
+
+	emptyQuery := panel.Render(true)
+	assert.Contains(t, emptyQuery, "Type a query")
+	assert.NotContains(t, emptyQuery, "No such file or directory")
+
+	drainSearchResults(t, m, typeSearchQuery(t, m, "absent"))
+	noMatches := panel.Render(true)
+	assert.Contains(t, noMatches, `No matches for "absent"`)
+	assert.NotContains(t, noMatches, "No such file or directory")
+}
+
 func TestSearchModeNavKeysKeepQuery(t *testing.T) {
 	root := searchTestDir(t)
 	m := defaultTestModel(root)
