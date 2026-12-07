@@ -44,6 +44,19 @@ Hidden dotfiles aren't searched unless you show them with `.`. The filter clears
 
 In the help menu (`?`), `/` searches the hotkeys.
 
+### Recursive search
+
+`Z` (shift+z) searches every path below the current folder, using the query syntax in the table above. To find Go files, type `.go$`. `*` is matched as a literal character, so `*.go` finds nothing in most trees.
+
+Results stream in as superfile reads the tree, best match first. It keeps the top 5000 and shows how many it found in total.
+
+- `up`, `down`, `pgup` and `pgdown` move through the results. A single letter without a modifier is always typed into the query, so `j` and `k` don't move. To move with a letter, add a combo such as `ctrl+n` to `list_down`.
+- `alt+.` shows or hides dotfiles and searches again. Your query and the selected result stay.
+- `enter` opens the selected result. A folder becomes the current folder. A file opens its folder with the cursor on the file.
+- `esc` closes the search and returns to the folder listing.
+
+superfile follows symlinked folders that point outside the search folder, and reads each one only once.
+
 ## Zoxide
 
 With [`zoxide_support`](/configure/superfile-config#zoxide_support) on, press `z`, type keywords and press `enter` to jump. Move through the results with the arrow keys; `j` and `k` are typed.

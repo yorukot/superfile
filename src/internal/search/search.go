@@ -2,7 +2,6 @@ package search
 
 import (
 	"context"
-	"strings"
 	"unicode/utf8"
 
 	"github.com/reinhrst/fzf-lib"
@@ -59,28 +58,17 @@ func Run(ctx context.Context, root, query string, includeHidden bool, emit func(
 	emit(snapshot(true))
 }
 
-// Scores one batch of walked paths against the query.
-// Drops "*" first since fzf reads it literally.
+// Scores one batch of walked paths against the query with fzf extended syntax.
 func matchBatch(query string, candidates []Result) []Result {
 	if len(candidates) == 0 {
 		return nil
-	}
-	// "*" is a glob wildcard, not an fzf operator. Dropping it keeps
-	// "*.go" working as users from #275 expect; fzf handles the rest.
-	stripped := strings.ReplaceAll(query, "*", "")
-	if stripped == "" {
-		out := make([]Result, len(candidates))
-		for i, candidate := range candidates {
-			out[i] = Result{Path: candidate.Path, Dir: candidate.Dir}
-		}
-		return out
 	}
 	items := make([]string, len(candidates))
 	for i, candidate := range candidates {
 		items[i] = candidate.Path
 	}
 	searcher := fzf.New(items, fzf.DefaultOptions())
-	searcher.Search(stripped)
+	searcher.Search(query)
 	searchResult := <-searcher.GetResultChannel()
 	searcher.End()
 

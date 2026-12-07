@@ -238,29 +238,18 @@ func TestRunResultCap(t *testing.T) {
 	}
 }
 
-func TestMatchBatchWildcardSuffix(t *testing.T) {
-	matches := matchBatch("*.go", []Result{{Path: "src/main.go"}, {Path: "alpha.txt"}})
+func TestMatchBatchSuffixAnchor(t *testing.T) {
+	candidates := []Result{{Path: "src/main.go"}, {Path: "src/main.go.bak"}, {Path: "alpha.txt"}}
+	matches := matchBatch(".go$", candidates)
 	if len(matches) != 1 || matches[0].Path != "src/main.go" {
-		t.Errorf("wildcard matched %v, want [src/main.go]", matches)
+		t.Errorf(".go$ matched %v, want [src/main.go]", matches)
 	}
 }
 
-func TestMatchBatchOnlyWildcardMatchesAll(t *testing.T) {
-	candidates := []Result{{Path: "a.txt"}, {Path: "b.go"}}
-	matches := matchBatch("*", candidates)
-	if len(matches) != len(candidates) {
-		t.Errorf("bare wildcard matched %d, want %d", len(matches), len(candidates))
-	}
-}
-
-func TestRunWildcardQuery(t *testing.T) {
-	root := buildSearchTree(t)
-	snapshots := runCollect(t, context.Background(), root, "*.go", false)
-	last := snapshots[len(snapshots)-1]
-	if !last.Done {
-		t.Fatal("final progress is not marked done")
-	}
-	if len(last.Results) != 2 {
-		t.Errorf("wildcard run matched %v, want 2 go files", last.Results)
+func TestMatchBatchStarIsLiteral(t *testing.T) {
+	candidates := []Result{{Path: "src/main.go"}, {Path: "notes/todo*.go"}}
+	matches := matchBatch("*.go", candidates)
+	if len(matches) != 1 || matches[0].Path != "notes/todo*.go" {
+		t.Errorf("*.go matched %v, want [notes/todo*.go]", matches)
 	}
 }
