@@ -89,6 +89,27 @@ func detectKittySupport() bool {
 		}
 	}
 
+	if isKnownTerminalAllowed() {
+		return true
+	}
+
+	// Terminal-specific env vars (e.g. KITTY_WINDOW_ID) are checked with or without tmux
+	if hasKittyEnvHint() {
+		return true
+	}
+
+	// Some tmux setups preserve original TERM_PROGRAM in environment.
+	if inTmuxSession {
+		for _, envKey := range []string{"ORIG_TERM_PROGRAM", "LC_TERMINAL"} {
+			val := os.Getenv(envKey)
+			for _, knownTerm := range knownKittyTerminals {
+				if strings.EqualFold(val, knownTerm) {
+					return true
+				}
+			}
+		}
+	}
+
 	return false
 }
 
@@ -205,7 +226,7 @@ func (p *ImagePreviewer) renderWithKittyUsingTermCap(img image.Image, path strin
 		Columns:          dstCols,
 		Rows:             dstRows,
 		VirtualPlacement: true,
-		Quite:            kittyQuietAll,
+		Quiet:            kittyQuietAll,
 		Chunk:            true,
 	}); err != nil {
 		return nil, fmt.Errorf("failed to encode kitty graphics: %w", err)
