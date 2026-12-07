@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestValidateSearchToggleHiddenAccepts(t *testing.T) {
@@ -36,5 +37,20 @@ func TestValidateSearchToggleHiddenRejects(t *testing.T) {
 		"alt+A", "Ctrl+n",
 	} {
 		assert.Error(t, ValidateSearchToggleHidden([]string{"alt+.", binding}), binding)
+	}
+}
+
+func TestValidateSearchToggleHiddenNamesTheProblem(t *testing.T) {
+	for binding, reason := range map[string]string{
+		"Ctrl+n":     `"Ctrl" is not a modifier`,
+		"alt+A":      "lower case",
+		"ctrl+m":     "as enter",
+		"ctrl+enter": "as enter",
+		"shift+a":    "types into the search query",
+		"ctrl+.":     "Use alt+.",
+	} {
+		err := ValidateSearchToggleHidden([]string{binding})
+		require.Error(t, err, binding)
+		assert.Contains(t, err.Error(), reason, binding)
 	}
 }

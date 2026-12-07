@@ -55,7 +55,7 @@ Results stream in as superfile reads the tree, best match first. It keeps the to
 - `enter` opens the selected result. A folder becomes the current folder. A file opens its folder with the cursor on the file.
 - `esc` closes the search and returns to the folder listing.
 
-superfile follows symlinked folders that point outside the search folder, and reads each one only once.
+Symlinked folders that point outside the search folder are searched too.
 
 ## Zoxide
 

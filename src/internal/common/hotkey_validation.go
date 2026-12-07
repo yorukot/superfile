@@ -7,22 +7,9 @@ import (
 	"strings"
 )
 
-var hotkeyModifiers = []string{ //nolint:gochecknoglobals // static list
-	"ctrl", "alt", "shift", "super", "meta", "hyper",
-}
-
 // Symbols whose ctrl combo has its own control byte that Bubble Tea decodes
-// back to the combo. Other symbols have none, or share one (ctrlKeyArrivals).
+// back to the combo. Other symbols have none, or share one (ctrlKeyArrival).
 const ctrlSymbolsDelivered = `\]^_`
-
-// What Bubble Tea reports for ctrl+<key> when the control byte is shared with another key.
-var ctrlKeyArrivals = map[string]string{ //nolint:gochecknoglobals // static lookup
-	"i": "tab",
-	"m": "enter",
-	"[": "esc",
-	"@": "ctrl+space",
-	"?": "backspace",
-}
 
 // ValidateSearchToggleHidden returns an error naming the first binding that
 // recursive search can't receive as a toggle. Empty bindings are skipped.
@@ -44,19 +31,19 @@ func searchToggleHiddenProblem(binding string) error {
 	if len(mods) == 0 {
 		return errors.New("use a combo with alt or ctrl, such as alt+. or ctrl+n")
 	}
-	if key == "" || slices.Contains(hotkeyModifiers, key) {
+	if key == "" || isHotkeyModifier(key) {
 		return errors.New("add a key after the modifiers")
-	}
-	if key != strings.ToLower(key) {
-		return fmt.Errorf("write the key in lower case, adding shift+ for capitals: shift+%s", strings.ToLower(key))
 	}
 	for _, mod := range mods {
 		switch {
-		case !slices.Contains(hotkeyModifiers, mod):
+		case !isHotkeyModifier(mod):
 			return fmt.Errorf("%q is not a modifier", mod)
 		case mod == "super" || mod == "meta" || mod == "hyper":
 			return fmt.Errorf("most terminals don't send %s", mod)
 		}
+	}
+	if key != strings.ToLower(key) {
+		return errors.New("write the key in lower case")
 	}
 	ctrl, alt, shift := slices.Contains(mods, "ctrl"), slices.Contains(mods, "alt"), slices.Contains(mods, "shift")
 	single := len([]rune(key)) == 1
@@ -65,10 +52,8 @@ func searchToggleHiddenProblem(binding string) error {
 		return errors.New("shift with a character types into the search query. Use alt or ctrl")
 	case !ctrl:
 		return nil
-	case ctrlKeyArrivals[key] != "":
-		return fmt.Errorf("terminals send ctrl+%s as %s", key, ctrlKeyArrivals[key])
-	case slices.Contains([]string{"enter", "tab", "esc", "backspace"}, key):
-		return fmt.Errorf("terminals send ctrl+%s as %s", key, key)
+	case ctrlKeyArrival(key) != "":
+		return fmt.Errorf("terminals send ctrl+%s as %s", key, ctrlKeyArrival(key))
 	case !single:
 		return nil
 	case shift:
@@ -78,6 +63,32 @@ func searchToggleHiddenProblem(binding string) error {
 	default:
 		return fmt.Errorf("terminals don't send ctrl+%s. Use alt+%s", key, key)
 	}
+}
+
+func isHotkeyModifier(s string) bool {
+	switch s {
+	case "ctrl", "alt", "shift", "super", "meta", "hyper":
+		return true
+	}
+	return false
+}
+
+// What Bubble Tea reports for ctrl+<key> when the control byte is shared
+// with another key, or "" when ctrl+<key> arrives as itself.
+func ctrlKeyArrival(key string) string {
+	switch key {
+	case "i", "tab":
+		return "tab"
+	case "m", "enter":
+		return "enter"
+	case "[", "esc":
+		return "esc"
+	case "?", "backspace":
+		return "backspace"
+	case "@":
+		return "ctrl+space"
+	}
+	return ""
 }
 
 func isASCIILetter(key string) bool {
