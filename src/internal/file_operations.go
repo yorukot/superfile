@@ -44,8 +44,15 @@ func getDriveLetter(path string) string {
 	return strings.ToUpper(string(path[0]))
 }
 
-// moveElement moves a file or directory efficiently
+// moveElement moves a file or directory efficiently.
+// If dst already exists, the element is moved to a free name like "name(1).ext"
+// instead, so that an existing file or directory is never overwritten or merged.
 func moveElement(src, dst string) error {
+	dst, err := renameIfDuplicate(dst)
+	if err != nil {
+		return fmt.Errorf("failed to get a free destination name: %w", err)
+	}
+
 	// Check if source and destination are on the same partition
 	sameDev, err := isSamePartition(src, dst)
 	if err != nil {
