@@ -58,6 +58,34 @@ func TestMoveElementDoesNotOverwriteExisting(t *testing.T) {
 		assertFileContent(t, filepath.Join(dir, "b", "data(1)", "test.txt"), "A")
 	})
 
+	t.Run("Dangling symlinks with same name", func(t *testing.T) {
+		dir := t.TempDir()
+		srcDir := filepath.Join(dir, "a")
+		dstDir := filepath.Join(dir, "b")
+		utils.SetupDirectories(t, srcDir, dstDir)
+		src := filepath.Join(srcDir, "test.txt")
+		utils.SetupFilesWithData(t, []byte("A"), src)
+		missing := filepath.Join(dir, "missing")
+		dst := filepath.Join(dstDir, "test.txt")
+		dst1 := filepath.Join(dstDir, "test(1).txt")
+		// Both the destination and the first candidate name are dangling symlinks
+		for _, link := range []string{dst, dst1} {
+			if err := os.Symlink(missing, link); err != nil {
+				t.Skipf("symlinks unavailable: %v", err)
+			}
+		}
+
+		require.NoError(t, moveElement(src, dst))
+
+		assert.NoFileExists(t, src, "source should be moved away")
+		for _, link := range []string{dst, dst1} {
+			target, err := os.Readlink(link)
+			require.NoError(t, err, "existing symlink should stay")
+			assert.Equal(t, missing, target)
+		}
+		assertFileContent(t, filepath.Join(dstDir, "test(2).txt"), "A")
+	})
+
 	t.Run("No existing destination", func(t *testing.T) {
 		dir := t.TempDir()
 		src := filepath.Join(dir, "a", "test.txt")
