@@ -83,9 +83,10 @@ func renameIfDuplicate(destination string) (string, error) {
 		}
 	}
 
-	// Find first available name
-	for i := counter; i < 10_000; i++ {
-		newName := fmt.Sprintf("%s(%d)%s", name, i, ext)
+	// Find first available name, with a fixed number of attempts that does not
+	// depend on the start suffix (a name like "file(10000).txt" must still work)
+	for attempt := range 10_000 {
+		newName := fmt.Sprintf("%s(%d)%s", name, counter+attempt, ext)
 		newPath := filepath.Join(dir, newName)
 		if _, err := os.Lstat(newPath); os.IsNotExist(err) {
 			return newPath, nil
