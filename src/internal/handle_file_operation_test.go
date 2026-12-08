@@ -433,6 +433,25 @@ func TestPasteItem(t *testing.T) {
 		// Verify duplicate file with different name
 		verifyDestinationFiles(t, destDir, []string{"duplicate(1).txt"})
 	})
+
+	t.Run("Cut Duplicate File Handling", func(t *testing.T) {
+		// Same file name in source and destination, with different content
+		srcFile := filepath.Join(sourceDir, "cutdup.txt")
+		existingFile := filepath.Join(destDir, "cutdup.txt")
+		utils.SetupFilesWithData(t, []byte("source"), srcFile)
+		utils.SetupFilesWithData(t, []byte("existing"), existingFile)
+
+		m := setupModelAndPerformOperation(t, sourceDir, false, "cutdup.txt", nil, true)
+		p := NewTestTeaProgWithEventLoop(t, m)
+		navigateToTargetDir(t, m, sourceDir, destDir)
+		p.SendKey(common.Hotkeys.PasteItems[0])
+
+		// The moved file must get a new name, the existing file must stay unchanged
+		verifyDestinationFiles(t, destDir, []string{"cutdup(1).txt"})
+		assert.NoFileExists(t, srcFile, "Source file should be moved away after cut-paste")
+		assertFileContent(t, existingFile, "existing")
+		assertFileContent(t, filepath.Join(destDir, "cutdup(1).txt"), "source")
+	})
 }
 
 // ------  Very specific utilities that are required for this test case file only
