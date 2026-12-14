@@ -11,8 +11,8 @@ head:
 ## 0x96f
 
 - Theme name: `0x96f`
-- Ported by: https://github.com/filipjanevski
-- Original Author: https://github.com/filipjanevski/
+- Ported by: https://github.com/0x96f
+- Original Author: https://github.com/0x96f/
 
 ![0x96f theme preview showing dark color scheme with blue accents](../../../assets/theme/0x96f.png)
 
@@ -159,6 +159,22 @@ head:
 - Original Author: https://github.com/rose-pine
 
 ![Rosé Pine theme preview showing soft pink and purple colors](../../../assets/theme/rose-pine.png)
+
+## Rosé Pine Dawn
+
+- Theme name: `rose-pine-dawn`
+- Ported by: https://github.com/MJLiiii
+- Original Author: https://github.com/rose-pine
+
+![Rosé Pine Dawn with a cream background and rose and teal accents](../../../assets/theme/rose-pine-dawn.png)
+
+## Rosé Pine Moon
+
+- Theme name: `rose-pine-moon`
+- Ported by: https://github.com/MJLiiii
+- Original Author: https://github.com/rose-pine
+
+![Rosé Pine Moon with a dark purple background and pink and blue accents](../../../assets/theme/rose-pine-moon.png)
 
 ## Sugarplum
 
