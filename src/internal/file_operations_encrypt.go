@@ -370,6 +370,7 @@ func decryptAndExtractTarWithPassword(srcPath, password string, processBar *proc
 		return err
 	}
 
+	p.CurrentFile = filepath.Base(srcPath)
 	markProcessSuccessful(processBar, p)
 	return nil
 }
@@ -377,13 +378,16 @@ func decryptAndExtractTarWithPassword(srcPath, password string, processBar *proc
 // tarEntryTarget maps a tar entry name to a path inside outputDir. The archive's
 // top-level folder is replaced by outputDir. ok is false for the top-level folder
 // itself and for any name that would end up outside outputDir.
-func tarEntryTarget(outputDir, name string) (string, bool) {
+func tarEntryTarget(outputDir, name string, isDir bool) (string, bool) {
 	cleaned := path.Clean("/" + name)[1:]
 	if cleaned == "" {
 		return "", false
 	}
 	if _, rest, found := strings.Cut(cleaned, "/"); found {
 		cleaned = rest
+	} else if isDir {
+		// The top-level folder itself: outputDir already stands for it.
+		return "", false
 	}
 
 	target := filepath.Join(outputDir, filepath.FromSlash(cleaned))
@@ -405,7 +409,7 @@ func extractTar(tarReader *tar.Reader, outputDir string, processBar *processbar.
 			return fmt.Errorf("failed to read tar archive: %w", err)
 		}
 
-		target, ok := tarEntryTarget(outputDir, header.Name)
+		target, ok := tarEntryTarget(outputDir, header.Name, header.Typeflag == tar.TypeDir)
 		if !ok {
 			if header.Typeflag != tar.TypeDir {
 				slog.Warn("Skipping unsafe tar entry", "name", header.Name)

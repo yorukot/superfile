@@ -147,6 +147,16 @@ func TestEncryptDecryptFolderRoundTrip(t *testing.T) {
 
 	assertTree(t, src, files)
 	assert.DirExists(t, filepath.Join(src, "emptydir"))
+
+	// The archive's root folder maps to the output folder itself and must not
+	// be created again inside it.
+	entries, err := os.ReadDir(src)
+	require.NoError(t, err)
+	names := make([]string, 0, len(entries))
+	for _, e := range entries {
+		names = append(names, e.Name())
+	}
+	assert.ElementsMatch(t, []string{"readme.md", "nested", "with space.txt", "emptydir"}, names)
 }
 
 func TestDecryptFolderDoesNotOverwriteExistingFolder(t *testing.T) {
