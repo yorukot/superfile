@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/yorukot/superfile/src/internal/common"
+	"github.com/yorukot/superfile/src/internal/ui/processbar"
 	"github.com/yorukot/superfile/src/pkg/utils"
 )
 
@@ -19,6 +20,19 @@ const scryptTestTimeout = 10 * time.Second
 
 func ctrlKey(r rune) tea.KeyPressMsg {
 	return tea.KeyPressMsg{Code: r, Mod: tea.ModCtrl}
+}
+
+// successfulProcessCount counts finished operations in the process bar. A
+// process only becomes Successful after its output is fully written, unlike the
+// output file, which exists as soon as streaming starts.
+func successfulProcessCount(m *model) int {
+	count := 0
+	for _, proc := range m.processBarModel.GetProcessesSlice() {
+		if proc.State == processbar.Successful {
+			count++
+		}
+	}
+	return count
 }
 
 func TestEncryptDecryptViaHotkeys(t *testing.T) {
@@ -38,12 +52,10 @@ func TestEncryptDecryptViaHotkeys(t *testing.T) {
 	p.Send(tea.KeyPressMsg{Code: tea.KeyEnter})
 
 	encrypted := file + ".age"
-	// The .age file is created as soon as encryption starts and filled while
-	// streaming, so wait for the process to finish, not just for the file.
 	require.Eventually(t, func() bool {
-		_, err := os.Stat(encrypted)
-		return err == nil && !m.processBarModel.HasRunningProcesses()
+		return successfulProcessCount(m) == 1
 	}, scryptTestTimeout, DefaultTestTick, "file never got encrypted")
+	require.FileExists(t, encrypted)
 	assert.False(t, m.passwordModal.open)
 	assert.Empty(t, m.passwordModal.textInput.Value(), "password must not stay in the modal")
 
@@ -61,9 +73,11 @@ func TestEncryptDecryptViaHotkeys(t *testing.T) {
 	p.Send(tea.KeyPressMsg{Code: tea.KeyEnter})
 
 	require.Eventually(t, func() bool {
-		content, err := os.ReadFile(file)
-		return err == nil && string(content) == "hotkey secret" && !m.processBarModel.HasRunningProcesses()
+		return successfulProcessCount(m) == 2
 	}, scryptTestTimeout, DefaultTestTick, "file never got decrypted")
+	content, err := os.ReadFile(file)
+	require.NoError(t, err)
+	assert.Equal(t, "hotkey secret", string(content))
 }
 
 func TestDecryptHotkeyOnPlainFileShowsNotify(t *testing.T) {
