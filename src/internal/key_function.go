@@ -22,7 +22,7 @@ import (
 // check the state of model m and handle properly.
 // TODO: This function has grown too big. It needs to be fixed, via major
 // updates and fixes in key handling code
-func (m *model) mainKey(msg string) tea.Cmd { //nolint: gocyclo,cyclop,funlen,gocognit // See above
+func (m *model) mainKey(msg string) tea.Cmd { //nolint: gocyclo,cyclop,funlen,gocognit,maintidx // See above
 	switch {
 	// If move up Key is pressed, check the current state and executes
 	case slices.Contains(common.Hotkeys.ListUp, msg):
@@ -269,17 +269,14 @@ func (m *model) typingModalOpenKey(msg string) tea.Cmd {
 	return nil
 }
 
-func (m *model) passwordModalOpenKey(msg string) {
+func (m *model) passwordModalOpenKey(msg string) tea.Cmd {
 	switch {
 	case slices.Contains(common.Hotkeys.CancelTyping, msg):
-		// Cancel password input
-		m.passwordModal.errorMessage = ""
-		m.passwordModal.open = false
-		m.passwordModal.textInput.Blur()
+		m.closePasswordModal()
 	case slices.Contains(common.Hotkeys.ConfirmTyping, msg):
-		// Confirm and execute encryption/decryption
-		m.executePasswordOperation()
+		return m.executePasswordOperation()
 	}
+	return nil
 }
 
 func (m *model) notifyModelOpenKey(msg string) tea.Cmd {

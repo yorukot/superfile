@@ -92,7 +92,7 @@ func (m *model) typineModalRender() string {
 
 func (m *model) passwordModalRender() string {
 	var title string
-	if m.passwordModal.operationType == "encrypt" {
+	if m.passwordModal.operation == passwordOpEncrypt {
 		title = common.FilePanelTopDirectoryIconStyle.Render(" "+icon.Lock+icon.Space) +
 			common.FilePanelTopPathStyle.Render("Encrypt File")
 	} else {

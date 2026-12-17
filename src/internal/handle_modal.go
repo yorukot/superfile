@@ -171,85 +171,63 @@ func (m *model) confirmSearch() {
 	panel.SearchBar.Blur()
 }
 
-// Execute password operation (encrypt or decrypt)
-func (m *model) executePasswordOperation() {
+// Close the password modal and return a command that runs the encryption or
+// decryption in the background, reporting progress in the process bar
+func (m *model) executePasswordOperation() tea.Cmd {
 	password := m.passwordModal.textInput.Value()
-
-	// Validate password
-	if len(password) == 0 {
+	if password == "" {
 		m.passwordModal.errorMessage = "Password cannot be empty"
-		return
+		return nil
 	}
 
 	itemPath := m.passwordModal.itemPath
-	operationType := m.passwordModal.operationType
+	operation := m.passwordModal.operation
+	m.closePasswordModal()
 
-	// Close modal
+	reqID := m.nextIoReqCnt()
+	switch operation {
+	case passwordOpEncrypt:
+		slog.Debug("Submitting encrypt file request", "reqID", reqID, "item", itemPath)
+		return func() tea.Msg {
+			info, err := os.Stat(itemPath)
+			if err == nil {
+				if info.IsDir() {
+					err = encryptFolderWithPassword(itemPath, password, &m.processBarModel)
+				} else {
+					err = encryptFileWithPassword(itemPath, password, &m.processBarModel)
+				}
+			}
+			if err != nil {
+				slog.Error("Error encrypting", "item", itemPath, "error", err)
+				return NewEncryptOperationMsg(processbar.Failed, reqID)
+			}
+			return NewEncryptOperationMsg(processbar.Successful, reqID)
+		}
+	case passwordOpDecrypt:
+		slog.Debug("Submitting decrypt file request", "reqID", reqID, "item", itemPath)
+		return func() tea.Msg {
+			var err error
+			if hasSuffixFold(itemPath, tarAgeExtension) {
+				err = decryptAndExtractTarWithPassword(itemPath, password, &m.processBarModel)
+			} else {
+				err = decryptFileWithPassword(itemPath, password, &m.processBarModel)
+			}
+			if err != nil {
+				slog.Error("Error decrypting", "item", itemPath, "error", err)
+				return NewDecryptOperationMsg(processbar.Failed, reqID)
+			}
+			return NewDecryptOperationMsg(processbar.Successful, reqID)
+		}
+	}
+	return nil
+}
+
+// Close the password modal and clear the typed password
+func (m *model) closePasswordModal() {
 	m.passwordModal.errorMessage = ""
 	m.passwordModal.open = false
 	m.passwordModal.textInput.Blur()
 	m.passwordModal.textInput.SetValue("")
-
-	// Get request ID for tracking
-	reqID := m.ioReqCnt
-	m.ioReqCnt++
-
-	// Execute operation based on type
-	switch operationType {
-	case "encrypt":
-		// Determine if it's a directory
-		info, err := os.Stat(itemPath)
-		if err != nil {
-			slog.Error("Error getting file info", "error", err, "path", itemPath)
-			return
-		}
-
-		slog.Debug("Submitting encrypt file request", "reqID", reqID, "item", itemPath, "isDir", info.IsDir())
-
-		// Execute encryption in background
-		go func() {
-			var encryptErr error
-			if info.IsDir() {
-				encryptErr = encryptFolderWithPassword(itemPath, password, &m.processBarModel)
-			} else {
-				encryptErr = encryptFileWithPassword(itemPath, password, &m.processBarModel)
-			}
-
-			var state processbar.ProcessState
-			if encryptErr != nil {
-				slog.Error("Error encrypting", "error", encryptErr)
-				state = processbar.Failed
-			} else {
-				state = processbar.Successful
-			}
-
-			// Will be handled by model Update()
-			slog.Debug("Encryption operation completed", "reqID", reqID, "state", state)
-		}()
-	case "decrypt":
-		slog.Debug("Submitting decrypt file request", "reqID", reqID, "item", itemPath)
-
-		// Execute decryption in background
-		go func() {
-			var decryptErr error
-			if strings.HasSuffix(strings.ToLower(itemPath), ".tar.age") {
-				decryptErr = decryptAndExtractTarWithPassword(itemPath, password, &m.processBarModel)
-			} else {
-				decryptErr = decryptFileWithPassword(itemPath, password, &m.processBarModel)
-			}
-
-			var state processbar.ProcessState
-			if decryptErr != nil {
-				slog.Error("Error decrypting", "error", decryptErr)
-				state = processbar.Failed
-			} else {
-				state = processbar.Successful
-			}
-
-			// Will be handled by model Update()
-			slog.Debug("Decryption operation completed", "reqID", reqID, "state", state)
-		}()
-	}
 }
 
 func (m *model) getFocusedFilePanel() *filepanel.Model {

@@ -605,28 +605,17 @@ func (m *model) writeClipboard(text string) error {
 	return clipboard.WriteAll(text)
 }
 
-// Encrypt file or folder with password
+// Open the password modal to encrypt the focused file or folder
 func (m *model) getEncryptFileCmd() tea.Cmd {
 	panel := m.getFocusedFilePanel()
 	if panel.Empty() {
 		return nil
 	}
-
-	item := panel.GetFocusedItem()
-
-	// Open password modal
-	m.passwordModal.open = true
-	//nolint:goconst // Operation type strings are descriptive literals
-	m.passwordModal.operationType = "encrypt"
-	m.passwordModal.itemPath = item.Location
-	m.passwordModal.textInput = common.GeneratePasswordTextInput()
-	m.passwordModal.errorMessage = ""
-	m.firstTextInput = true
-
+	m.openPasswordModal(passwordOpEncrypt, panel.GetFocusedItem().Location)
 	return nil
 }
 
-// Decrypt file with password
+// Open the password modal to decrypt the focused .age file
 func (m *model) getDecryptFileCmd() tea.Cmd {
 	panel := m.getFocusedFilePanel()
 	if panel.Empty() {
@@ -634,20 +623,25 @@ func (m *model) getDecryptFileCmd() tea.Cmd {
 	}
 
 	item := panel.GetFocusedItem().Location
-
-	// Check if file has .age extension
-	if !strings.HasSuffix(strings.ToLower(item), ".age") {
-		slog.Error("Selected file is not encrypted (no .age extension)", "item", item)
-		return nil
+	if !hasSuffixFold(item, ageExtension) {
+		slog.Debug("Selected file is not encrypted (no .age extension)", "item", item)
+		reqID := m.nextIoReqCnt()
+		return func() tea.Msg {
+			return NewNotifyModalMsg(notify.New(true, "Cannot decrypt this file",
+				"Only files encrypted with superfile (ending in .age) can be decrypted.",
+				notify.NoAction), reqID)
+		}
 	}
 
-	// Open password modal
+	m.openPasswordModal(passwordOpDecrypt, item)
+	return nil
+}
+
+func (m *model) openPasswordModal(operation passwordOperation, itemPath string) {
 	m.passwordModal.open = true
-	m.passwordModal.operationType = "decrypt"
-	m.passwordModal.itemPath = item
+	m.passwordModal.operation = operation
+	m.passwordModal.itemPath = itemPath
 	m.passwordModal.textInput = common.GeneratePasswordTextInput()
 	m.passwordModal.errorMessage = ""
 	m.firstTextInput = true
-
-	return nil
 }

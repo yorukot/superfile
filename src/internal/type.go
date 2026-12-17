@@ -107,12 +107,19 @@ type typingModal struct {
 	textInput textinput.Model
 }
 
+type passwordOperation int
+
+const (
+	passwordOpEncrypt passwordOperation = iota
+	passwordOpDecrypt
+)
+
 type passwordModal struct {
-	open          bool
-	textInput     textinput.Model
-	errorMessage  string
-	operationType string // "encrypt" or "decrypt"
-	itemPath      string // path to file/folder being encrypted/decrypted
+	open         bool
+	textInput    textinput.Model
+	errorMessage string
+	operation    passwordOperation
+	itemPath     string // path to file/folder being encrypted/decrypted
 }
 
 type editorFinishedMsg struct{ err error }
