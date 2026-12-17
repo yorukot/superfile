@@ -171,6 +171,65 @@ func (m *model) confirmSearch() {
 	panel.SearchBar.Blur()
 }
 
+// Close the password modal and return a command that runs the encryption or
+// decryption in the background, reporting progress in the process bar
+func (m *model) executePasswordOperation() tea.Cmd {
+	password := m.passwordModal.textInput.Value()
+	if password == "" {
+		m.passwordModal.errorMessage = "Password cannot be empty"
+		return nil
+	}
+
+	itemPath := m.passwordModal.itemPath
+	operation := m.passwordModal.operation
+	m.closePasswordModal()
+
+	reqID := m.nextIoReqCnt()
+	switch operation {
+	case passwordOpEncrypt:
+		slog.Debug("Submitting encrypt file request", "reqID", reqID, "item", itemPath)
+		return func() tea.Msg {
+			info, err := os.Stat(itemPath)
+			if err == nil {
+				if info.IsDir() {
+					err = encryptFolderWithPassword(itemPath, password, &m.processBarModel)
+				} else {
+					err = encryptFileWithPassword(itemPath, password, &m.processBarModel)
+				}
+			}
+			if err != nil {
+				slog.Error("Error encrypting", "item", itemPath, "error", err)
+				return NewEncryptOperationMsg(processbar.Failed, reqID)
+			}
+			return NewEncryptOperationMsg(processbar.Successful, reqID)
+		}
+	case passwordOpDecrypt:
+		slog.Debug("Submitting decrypt file request", "reqID", reqID, "item", itemPath)
+		return func() tea.Msg {
+			var err error
+			if hasSuffixFold(itemPath, tarAgeExtension) {
+				err = decryptAndExtractTarWithPassword(itemPath, password, &m.processBarModel)
+			} else {
+				err = decryptFileWithPassword(itemPath, password, &m.processBarModel)
+			}
+			if err != nil {
+				slog.Error("Error decrypting", "item", itemPath, "error", err)
+				return NewDecryptOperationMsg(processbar.Failed, reqID)
+			}
+			return NewDecryptOperationMsg(processbar.Successful, reqID)
+		}
+	}
+	return nil
+}
+
+// Close the password modal and clear the typed password
+func (m *model) closePasswordModal() {
+	m.passwordModal.errorMessage = ""
+	m.passwordModal.open = false
+	m.passwordModal.textInput.Blur()
+	m.passwordModal.textInput.SetValue("")
+}
+
 func (m *model) getFocusedFilePanel() *filepanel.Model {
 	return m.fileModel.GetFocusedFilePanel()
 }

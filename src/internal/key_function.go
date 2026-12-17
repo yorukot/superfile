@@ -22,7 +22,7 @@ import (
 // check the state of model m and handle properly.
 // TODO: This function has grown too big. It needs to be fixed, via major
 // updates and fixes in key handling code
-func (m *model) mainKey(msg string) tea.Cmd { //nolint: gocyclo,cyclop,funlen,gocognit // See above
+func (m *model) mainKey(msg string) tea.Cmd { //nolint: gocyclo,cyclop,funlen,gocognit,maintidx // See above
 	switch {
 	// If move up Key is pressed, check the current state and executes
 	case slices.Contains(common.Hotkeys.ListUp, msg):
@@ -140,6 +140,12 @@ func (m *model) mainKey(msg string) tea.Cmd { //nolint: gocyclo,cyclop,funlen,go
 		if m.focusPanel == nonePanelFocus {
 			return m.getCompressSelectedFilesCmd()
 		}
+
+	case slices.Contains(common.Hotkeys.EncryptFile, msg):
+		return m.getEncryptFileCmd()
+
+	case slices.Contains(common.Hotkeys.DecryptFile, msg):
+		return m.getDecryptFileCmd()
 
 	case slices.Contains(common.Hotkeys.OpenCommandLine, msg):
 		m.promptModal.Open(true)
@@ -259,6 +265,16 @@ func (m *model) typingModalOpenKey(msg string) tea.Cmd {
 		m.cancelTypingModal()
 	case slices.Contains(common.Hotkeys.ConfirmTyping, msg):
 		return m.getCreateCmd()
+	}
+	return nil
+}
+
+func (m *model) passwordModalOpenKey(msg string) tea.Cmd {
+	switch {
+	case slices.Contains(common.Hotkeys.CancelTyping, msg):
+		m.closePasswordModal()
+	case slices.Contains(common.Hotkeys.ConfirmTyping, msg):
+		return m.executePasswordOperation()
 	}
 	return nil
 }

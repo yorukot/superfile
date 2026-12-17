@@ -604,3 +604,44 @@ func (m *model) writeClipboard(text string) error {
 
 	return clipboard.WriteAll(text)
 }
+
+// Open the password modal to encrypt the focused file or folder
+func (m *model) getEncryptFileCmd() tea.Cmd {
+	panel := m.getFocusedFilePanel()
+	if panel.Empty() {
+		return nil
+	}
+	m.openPasswordModal(passwordOpEncrypt, panel.GetFocusedItem().Location)
+	return nil
+}
+
+// Open the password modal to decrypt the focused .age file
+func (m *model) getDecryptFileCmd() tea.Cmd {
+	panel := m.getFocusedFilePanel()
+	if panel.Empty() {
+		return nil
+	}
+
+	item := panel.GetFocusedItem().Location
+	if !hasSuffixFold(item, ageExtension) {
+		slog.Debug("Selected file is not encrypted (no .age extension)", "item", item)
+		reqID := m.nextIoReqCnt()
+		return func() tea.Msg {
+			return NewNotifyModalMsg(notify.New(true, "Cannot decrypt this file",
+				"Only files encrypted with superfile (ending in .age) can be decrypted.",
+				notify.NoAction), reqID)
+		}
+	}
+
+	m.openPasswordModal(passwordOpDecrypt, item)
+	return nil
+}
+
+func (m *model) openPasswordModal(operation passwordOperation, itemPath string) {
+	m.passwordModal.open = true
+	m.passwordModal.operation = operation
+	m.passwordModal.itemPath = itemPath
+	m.passwordModal.textInput = common.GeneratePasswordTextInput()
+	m.passwordModal.errorMessage = ""
+	m.firstTextInput = true
+}

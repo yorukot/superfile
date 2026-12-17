@@ -62,6 +62,7 @@ type model struct {
 	// Modals
 	notifyModel     notify.Model
 	typingModal     typingModal
+	passwordModal   passwordModal
 	helpMenu        helpmenu.Model
 	promptModal     prompt.Model
 	zoxideModal     zoxideui.Model
@@ -104,6 +105,21 @@ type typingModal struct {
 	location  string
 	open      bool
 	textInput textinput.Model
+}
+
+type passwordOperation int
+
+const (
+	passwordOpEncrypt passwordOperation = iota
+	passwordOpDecrypt
+)
+
+type passwordModal struct {
+	open         bool
+	textInput    textinput.Model
+	errorMessage string
+	operation    passwordOperation
+	itemPath     string // path to file/folder being encrypted/decrypted
 }
 
 type editorFinishedMsg struct{ err error }
