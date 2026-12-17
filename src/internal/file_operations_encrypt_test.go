@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 
 	"filippo.io/age"
@@ -26,7 +27,9 @@ func TestEncryptDecryptFileRoundTrip(t *testing.T) {
 	encrypted := src + ".age"
 	info, err := os.Stat(encrypted)
 	require.NoError(t, err)
-	assert.Equal(t, os.FileMode(0o600), info.Mode().Perm())
+	if runtime.GOOS != "windows" { // Windows has no Unix permission bits
+		assert.Equal(t, os.FileMode(0o600), info.Mode().Perm())
+	}
 	ciphertext, err := os.ReadFile(encrypted)
 	require.NoError(t, err)
 	assert.NotContains(t, string(ciphertext), "top secret")
