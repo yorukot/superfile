@@ -36,6 +36,12 @@ func New() Model {
 func (m *Model) SetDimensions(width int, height int) {
 	m.width = width
 	m.height = height
+	// A taller panel can show every row that used to need scrolling. The index kept from
+	// that smaller panel would hide the first rows, so drop it once nothing overflows.
+	if !m.CanScroll() {
+		m.renderIndex = 0
+	}
+	m.ResetRenderIfInvalid()
 }
 
 func (m *Model) GetHeight() int {

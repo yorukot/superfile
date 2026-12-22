@@ -122,6 +122,11 @@ func (m *Model) SetHeight(height int) {
 		return
 	}
 	m.height = height
+	// A taller sidebar can show every row that used to need scrolling. The offset kept from
+	// the smaller sidebar would hide the first rows, so drop it once nothing overflows.
+	if !m.CanScroll() {
+		m.renderIndex = 0
+	}
 }
 
 // Disabled returns true if the sidebar is currently disabled.

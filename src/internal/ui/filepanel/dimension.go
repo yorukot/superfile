@@ -23,6 +23,12 @@ func (m *Model) SetHeight(height int) {
 		height = MinHeight
 	}
 	m.height = height
+	// A taller panel can show a listing that used to need scrolling. The offset kept from
+	// that smaller panel would hide the first entries while showing the last ones, so drop
+	// it before the cursor is re-anchored.
+	if !m.CanScroll() {
+		m.renderIndex = 0
+	}
 	// Adjust scroll if needed
 	m.scrollToCursor(m.GetCursor())
 }

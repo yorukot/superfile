@@ -54,6 +54,11 @@ func (m *Model) SetDimensions(width int, height int) {
 	}
 	m.width = width
 	m.height = height
+	// A taller process bar can show every process that used to need scrolling. The offset
+	// kept from that shorter bar would hide the first ones, so drop it once nothing overflows.
+	if !m.CanScroll() {
+		m.renderIndex = 0
+	}
 }
 
 func (m *Model) AddProcess(p Process) error {
