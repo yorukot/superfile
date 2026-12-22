@@ -94,3 +94,44 @@ func sidebarWithPinnedDir(t *testing.T) (PinnedManager, Model) {
 		sections:  []string{utils.SidebarSectionPinned},
 	}
 }
+
+func TestCanScroll(t *testing.T) {
+	testdata := []struct {
+		name        string
+		directories []directory
+		height      int
+		expected    bool
+	}{
+		{
+			name:        "Empty sidebar cannot scroll",
+			directories: nil,
+			height:      40,
+			expected:    false,
+		},
+		{
+			name:        "Every directory fits",
+			directories: dirSlice(3),
+			height:      40,
+			expected:    false,
+		},
+		{
+			name:        "More directories than fit",
+			directories: dirSlice(100),
+			height:      40,
+			expected:    true,
+		},
+		{
+			name:        "A divider costs more height than a directory",
+			directories: []directory{homeDividerDir, pinnedDividerDir, diskDividerDir},
+			height:      12,
+			expected:    true,
+		},
+	}
+
+	for _, tt := range testdata {
+		t.Run(tt.name, func(t *testing.T) {
+			m := testModel(0, 0, tt.height, defaultSectionSlice, tt.directories)
+			assert.Equal(t, tt.expected, m.CanScroll())
+		})
+	}
+}

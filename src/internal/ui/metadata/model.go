@@ -60,6 +60,24 @@ func (m *Model) MetadataLen() int {
 	return len(m.metadata.data)
 }
 
+// visibleRows is the number of metadata rows that fit in the panel at once. A panel too
+// short to render a row still counts as one, so its content is treated as unscrollable
+// rather than as endlessly paged.
+func (m *Model) visibleRows() int {
+	rows := m.height - borderSize
+	if rows < 1 {
+		rows = 1
+	}
+	return rows
+}
+
+// CanScroll reports whether the metadata panel holds more rows than it renders at once,
+// so moving the index actually reveals something new. It is false while every row still
+// fits in the panel.
+func (m *Model) CanScroll() bool {
+	return m.MetadataLen() > m.visibleRows()
+}
+
 // Move renderIndex by delta rows, wrapping at both ends.
 func (m *Model) moveRenderIndexBy(delta int) {
 	l := m.MetadataLen()

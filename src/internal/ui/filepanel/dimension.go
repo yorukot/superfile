@@ -55,3 +55,10 @@ func (m *Model) PanelElementHeight() int {
 	}
 	return m.GetMainPanelHeight() - contentPadding - headerHeight
 }
+
+// CanScroll reports whether the file panel has more elements than it can show at once,
+// so moving the cursor actually reveals something new. It is false while the whole
+// listing still fits in the panel.
+func (m *Model) CanScroll() bool {
+	return m.ElemCount() > m.PanelElementHeight()
+}

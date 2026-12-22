@@ -3,6 +3,7 @@ package sidebar
 import (
 	"log/slog"
 
+	"github.com/yorukot/superfile/src/internal/common"
 	"github.com/yorukot/superfile/src/pkg/utils"
 )
 
@@ -95,6 +96,18 @@ func (s *Model) pinnedIndexRange() (int, int) {
 // GetWidth returns the current width of the sidebar.
 func (m *Model) GetWidth() int {
 	return m.width
+}
+
+// CanScroll reports whether the sidebar holds more rows than it can render at once, so
+// moving the cursor actually reveals something new. It is false while the whole directory
+// list still fits in the sidebar.
+func (m *Model) CanScroll() bool {
+	available := m.height - common.BorderPadding - sideBarInitialHeight
+	required := 0
+	for _, d := range m.directories {
+		required += d.requiredHeight()
+	}
+	return required > available
 }
 
 // GetHeight returns the current height of the sidebar.

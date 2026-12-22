@@ -174,3 +174,44 @@ func Test_processBarModelUpDown(t *testing.T) {
 		})
 	}
 }
+
+func TestCanScroll(t *testing.T) {
+	testdata := []struct {
+		name      string
+		processes int
+		height    int
+		expected  bool
+	}{
+		{
+			name:      "Empty process bar cannot scroll",
+			processes: 0,
+			height:    10,
+			expected:  false,
+		},
+		{
+			name:      "Fewer processes than fit",
+			processes: 2,
+			height:    10,
+			expected:  false,
+		},
+		{
+			name:      "Exactly as many processes as fit",
+			processes: 3,
+			height:    10,
+			expected:  false,
+		},
+		{
+			name:      "More processes than fit",
+			processes: 4,
+			height:    10,
+			expected:  true,
+		},
+	}
+
+	for _, tt := range testdata {
+		t.Run(tt.name, func(t *testing.T) {
+			m := genProcessBarModel(tt.processes, 0, 0, tt.height-2)
+			assert.Equal(t, tt.expected, m.CanScroll())
+		})
+	}
+}
