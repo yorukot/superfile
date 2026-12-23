@@ -1,12 +1,14 @@
 package utils
 
 import (
+	"bufio"
 	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/adrg/xdg"
 	"github.com/pelletier/go-toml/v2"
@@ -562,4 +564,16 @@ func TestReadFileContentBOMHandling(t *testing.T) {
 		"Content should start with expected text, got: %q", result)
 	assert.NotContains(t, result, "\uFEFF",
 		"BOM character should be removed from output: %q", result)
+}
+
+func TestScanPreviewLinesKeepsWholeRunes(t *testing.T) {
+	data := []byte("a" + strings.Repeat("é", 40000))
+	require.False(t, utf8.Valid(data[:bufio.MaxScanTokenSize]))
+
+	advance, token, err := scanPreviewLines()(data, false)
+
+	require.NoError(t, err)
+	assert.Equal(t, len(data), advance)
+	assert.True(t, utf8.Valid(token))
+	assert.Equal(t, bufio.MaxScanTokenSize-1, len(token))
 }

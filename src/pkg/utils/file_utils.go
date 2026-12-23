@@ -12,6 +12,7 @@ import (
 	"reflect"
 	"runtime"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/adrg/xdg"
 	"github.com/pelletier/go-toml/v2"
@@ -310,7 +311,17 @@ func scanPreviewLines() bufio.SplitFunc {
 		advance, token, err := bufio.ScanLines(data, atEOF)
 		if advance == 0 && token == nil && err == nil && len(data) >= bufio.MaxScanTokenSize {
 			skipping = true
-			return len(data), data, nil
+			chunk := data[:bufio.MaxScanTokenSize]
+			cut := len(chunk)
+			for i := len(chunk) - 1; i >= 0 && i >= len(chunk)-utf8.UTFMax; i-- {
+				if utf8.RuneStart(chunk[i]) {
+					if !utf8.FullRune(chunk[i:]) {
+						cut = i
+					}
+					break
+				}
+			}
+			return len(data), chunk[:cut], nil
 		}
 		return advance, token, err
 	}
