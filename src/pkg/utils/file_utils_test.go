@@ -491,6 +491,20 @@ func TestReadFileContent(t *testing.T) {
 			previewLine:   5,
 			expected:      "a   01\n",
 		},
+		{
+			name:          "line longer than scanner buffer",
+			content:       []byte(strings.Repeat("x", 100000) + "\nline2\nline3"),
+			maxLineLength: 5,
+			previewLine:   5,
+			expected:      "xxxxx\nline2\nline3\n",
+		},
+		{
+			name:          "long line without trailing newline",
+			content:       []byte("ab\n" + strings.Repeat("y", 200000)),
+			maxLineLength: 3,
+			previewLine:   5,
+			expected:      "ab\nyyy\n",
+		},
 	}
 
 	for i, tt := range testdata {

@@ -2,6 +2,7 @@ package utils
 
 import (
 	"bufio"
+	"bytes"
 	"errors"
 	"fmt"
 	"io"
@@ -277,6 +278,7 @@ func ReadFileContent(filepath string, maxLineLength int, previewLine int) (strin
 
 	reader := transform.NewReader(file, unicode.BOMOverride(unicode.UTF8.NewDecoder()))
 	scanner := bufio.NewScanner(reader)
+	scanner.Split(scanPreviewLines())
 	lineCount := 0
 	for scanner.Scan() {
 		line := scanner.Text()
@@ -293,6 +295,25 @@ func ReadFileContent(filepath string, maxLineLength int, previewLine int) (strin
 	}
 	// returns the first non-EOF error that was encountered by the [Scanner]
 	return resultBuilder.String(), scanner.Err()
+}
+
+func scanPreviewLines() bufio.SplitFunc {
+	skipping := false
+	return func(data []byte, atEOF bool) (int, []byte, error) {
+		if skipping {
+			if i := bytes.IndexByte(data, '\n'); i >= 0 {
+				skipping = false
+				return i + 1, nil, nil
+			}
+			return len(data), nil, nil
+		}
+		advance, token, err := bufio.ScanLines(data, atEOF)
+		if advance == 0 && token == nil && err == nil && len(data) >= bufio.MaxScanTokenSize {
+			skipping = true
+			return len(data), data, nil
+		}
+		return advance, token, err
+	}
 }
 
 // expandTabs replaces tabs with spaces up to the next tab stop. line should be a
