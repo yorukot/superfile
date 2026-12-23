@@ -118,3 +118,17 @@ func TestCanScroll(t *testing.T) {
 		})
 	}
 }
+
+func TestResizeThatFitsEverythingResetsScrollOffset(t *testing.T) {
+	m := Model{
+		metadata:    Metadata{data: make([][2]string, 10)},
+		renderIndex: 5,
+		height:      4,
+	}
+	assert.True(t, m.CanScroll())
+
+	m.SetDimensions(80, 20)
+
+	assert.False(t, m.CanScroll())
+	assert.Equal(t, 0, m.renderIndex)
+}

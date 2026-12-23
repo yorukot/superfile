@@ -215,3 +215,14 @@ func TestCanScroll(t *testing.T) {
 		})
 	}
 }
+
+func TestResizeThatFitsEverythingResetsScrollOffset(t *testing.T) {
+	m := genProcessBarModel(10, 7, 5, 2)
+	assert.True(t, m.CanScroll())
+
+	m.SetDimensions(minWidth, 40)
+
+	assert.False(t, m.CanScroll())
+	assert.Equal(t, 0, m.renderIndex)
+	assert.Equal(t, 7, m.cursor)
+}
