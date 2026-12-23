@@ -3,6 +3,7 @@ package sidebar
 import (
 	"log/slog"
 
+	"github.com/yorukot/superfile/src/internal/common"
 	"github.com/yorukot/superfile/src/pkg/utils"
 )
 
@@ -97,6 +98,18 @@ func (m *Model) GetWidth() int {
 	return m.width
 }
 
+// CanScroll reports whether the sidebar holds more rows than it can render at once, so
+// moving the cursor actually reveals something new. It is false while the whole directory
+// list still fits in the sidebar.
+func (m *Model) CanScroll() bool {
+	available := m.height - common.BorderPadding - sideBarInitialHeight
+	required := 0
+	for _, d := range m.directories {
+		required += d.requiredHeight()
+	}
+	return required > available
+}
+
 // GetHeight returns the current height of the sidebar.
 func (m *Model) GetHeight() int {
 	return m.height
@@ -109,6 +122,11 @@ func (m *Model) SetHeight(height int) {
 		return
 	}
 	m.height = height
+	// A taller sidebar can show every row that used to need scrolling. The offset kept from
+	// the smaller sidebar would hide the first rows, so drop it once nothing overflows.
+	if !m.CanScroll() {
+		m.renderIndex = 0
+	}
 }
 
 // Disabled returns true if the sidebar is currently disabled.

@@ -36,6 +36,12 @@ func New() Model {
 func (m *Model) SetDimensions(width int, height int) {
 	m.width = width
 	m.height = height
+	// A taller panel can show every row that used to need scrolling. The index kept from
+	// that smaller panel would hide the first rows, so drop it once nothing overflows.
+	if !m.CanScroll() {
+		m.renderIndex = 0
+	}
+	m.ResetRenderIfInvalid()
 }
 
 func (m *Model) GetHeight() int {
@@ -58,6 +64,24 @@ func (m *Model) ResetRender() {
 
 func (m *Model) MetadataLen() int {
 	return len(m.metadata.data)
+}
+
+// visibleRows is the number of metadata rows that fit in the panel at once. A panel too
+// short to render a row still counts as one, so its content is treated as unscrollable
+// rather than as endlessly paged.
+func (m *Model) visibleRows() int {
+	rows := m.height - borderSize
+	if rows < 1 {
+		rows = 1
+	}
+	return rows
+}
+
+// CanScroll reports whether the metadata panel holds more rows than it renders at once,
+// so moving the index actually reveals something new. It is false while every row still
+// fits in the panel.
+func (m *Model) CanScroll() bool {
+	return m.MetadataLen() > m.visibleRows()
 }
 
 // Move renderIndex by delta rows, wrapping at both ends.

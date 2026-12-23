@@ -78,3 +78,57 @@ func TestPgUpDown(t *testing.T) {
 		})
 	}
 }
+
+func TestCanScroll(t *testing.T) {
+	testdata := []struct {
+		name     string
+		m        Model
+		expected bool
+	}{
+		{
+			name:     "Empty panel cannot scroll",
+			m:        Model{height: 10},
+			expected: false,
+		},
+		{
+			name:     "Every row fits",
+			m:        Model{metadata: Metadata{data: make([][2]string, 3)}, height: 10},
+			expected: false,
+		},
+		{
+			name:     "Exactly as many rows as fit",
+			m:        Model{metadata: Metadata{data: make([][2]string, 8)}, height: 10},
+			expected: false,
+		},
+		{
+			name:     "More rows than fit",
+			m:        Model{metadata: Metadata{data: make([][2]string, 9)}, height: 10},
+			expected: true,
+		},
+		{
+			name:     "Tiny panel still scrolls a single row",
+			m:        Model{metadata: Metadata{data: make([][2]string, 2)}, height: 2},
+			expected: true,
+		},
+	}
+
+	for _, tt := range testdata {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.expected, tt.m.CanScroll())
+		})
+	}
+}
+
+func TestResizeThatFitsEverythingResetsScrollOffset(t *testing.T) {
+	m := Model{
+		metadata:    Metadata{data: make([][2]string, 10)},
+		renderIndex: 5,
+		height:      4,
+	}
+	assert.True(t, m.CanScroll())
+
+	m.SetDimensions(80, 20)
+
+	assert.False(t, m.CanScroll())
+	assert.Equal(t, 0, m.renderIndex)
+}

@@ -263,11 +263,13 @@ func Test_updateRenderIndex(t *testing.T) {
 			explanation:         "With small panel and cursor at end, should adjust renderIndex to show cursor",
 		},
 		{
-			name:                "Edge case: Large panel showing everything",
-			sidebar:             defaultTestModel(4, 2, 0, 1, 0, 5),
-			mainPanelHeight:     50, // Large enough to show all directories
-			expectedRenderIndex: 2,  // No change needed as everything is visible
-			explanation:         "With large panel showing all items, renderIndex should remain unchanged",
+			name:            "Edge case: Large panel showing everything",
+			sidebar:         defaultTestModel(4, 2, 0, 1, 0, 5),
+			mainPanelHeight: 50, // Large enough to show all directories
+			// Keeping the old offset would hide the first rows behind nothing: the whole
+			// list fits, so the panel renders from the top.
+			expectedRenderIndex: 0,
+			explanation:         "With large panel showing all items, the list renders from the first row",
 		},
 		{
 			name:                "Edge case: Empty sidebar",
