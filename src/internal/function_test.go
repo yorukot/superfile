@@ -79,9 +79,10 @@ func Test_renameIfDuplicate(t *testing.T) {
 	f1NonExistent := filepath.Join(curTestDir, "file.txt")
 	f2 := filepath.Join(curTestDir, "file2.txt")
 	f3 := filepath.Join(curTestDir, "file3(3).txt")
+	f4 := filepath.Join(curTestDir, "file4(10000).txt")
 	d1 := filepath.Join(curTestDir, "dir1")
 
-	utils.SetupFiles(t, f2, f3)
+	utils.SetupFiles(t, f2, f3, f4)
 	utils.SetupDirectories(t, d1)
 
 	tests := []struct {
@@ -103,6 +104,11 @@ func Test_renameIfDuplicate(t *testing.T) {
 			name:     "file exists with suffix",
 			fileName: f3,
 			want:     "file3(4).txt",
+		},
+		{
+			name:     "file exists with suffix above attempt limit",
+			fileName: f4,
+			want:     "file4(10001).txt",
 		},
 		{
 			name:     "directory exists",
