@@ -11,6 +11,8 @@ const (
 	OpCompress
 	OpExtract
 	OpCreate
+	OpEncrypt
+	OpDecrypt
 )
 
 // GetIcon returns the appropriate icon for the operation type
@@ -28,6 +30,10 @@ func (op OperationType) GetIcon() string {
 		return icon.ExtractFile
 	case OpCreate:
 		return icon.InOperation
+	case OpEncrypt:
+		return icon.Lock
+	case OpDecrypt:
+		return icon.Unlock
 	default:
 		return icon.InOperation
 	}
@@ -48,6 +54,10 @@ func (op OperationType) GetVerb() string {
 		return "Extracting"
 	case OpCreate:
 		return "Creating"
+	case OpEncrypt:
+		return "Encrypting"
+	case OpDecrypt:
+		return "Decrypting"
 	default:
 		return "Processing"
 	}
@@ -68,6 +78,10 @@ func (op OperationType) GetPastVerb() string {
 		return "Extracted"
 	case OpCreate:
 		return "Created"
+	case OpEncrypt:
+		return "Encrypted"
+	case OpDecrypt:
+		return "Decrypted"
 	default:
 		return "Processed"
 	}

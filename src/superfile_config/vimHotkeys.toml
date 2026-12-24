@@ -57,6 +57,10 @@ permanently_delete_items = ['D', '']
 extract_file = ['ctrl+e', '']
 compress_file = ['ctrl+a', '']
 
+#-- Encryption
+encrypt_file = ['ctrl+y', '']
+decrypt_file = ['ctrl+u', '']
+
 #-- Editor Actions
 open_file_with_editor = ['e', '']
 open_current_directory_with_editor = ['E', '']
