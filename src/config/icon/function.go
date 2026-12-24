@@ -30,6 +30,7 @@ func InitIcon(nerdfont bool, directoryIconColor string) {
 		SuperfileIcon = ""
 
 		Home = ""
+		Desktop = ""
 		Download = ""
 		Documents = ""
 		Pictures = ""
@@ -37,6 +38,7 @@ func InitIcon(nerdfont bool, directoryIconColor string) {
 		Music = ""
 		Templates = ""
 		PublicShare = ""
+		Trash = ""
 
 		// file operations
 		CompressFile = ""
