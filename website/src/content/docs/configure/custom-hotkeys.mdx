@@ -64,3 +64,25 @@ superfile default hotkeys design concept:
 Copy this preset into your hotkey file to use it. With this preset, `quit` is only `ctrl+c`, `esc` only cancels typing, and `h`/`l` do nothing (`-` goes to the parent directory).
 
 <CodeBlock file="src/superfile_config/vimHotkeys.toml" />
+
+### Vim motions
+
+Set `vim_motions = true` in the [superfile config](/configure/superfile-config#vim_motions) to use Vim motions, counts and operators in the focused file panel. The Vim hotkeys above are recommended with it, because operators need single-letter keys such as `d` and `y`.
+
+| Keys                          | Function                                                                                              |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `5j`, `5k`                    | Move 5 items. Works with all `list_down` and `list_up` keys                                           |
+| `gg`, `G`, `5G`               | Go to the first, last or 5th item                                                                     |
+| `ctrl+d`, `ctrl+u`            | Half a page down or up                                                                                |
+| `ctrl+f`, `ctrl+b`            | A page down or up, like `page_down` and `page_up`                                                     |
+| `H`, `M`, `L`                 | Go to the top, middle or bottom of the visible items                                                  |
+| `n`, `N`                      | Next or previous match while a search filter is active                                                |
+| `dd`, `3dd`, `dj`, `yy`, `yG` | Delete or copy a range of items                                                                       |
+| `x`, `3x`                     | Cut one or 3 items                                                                                    |
+| `v`, `V`                      | Select a range that follows the cursor, then press `d`, `y` or `x`                                    |
+| `esc`                         | Drop a half-typed command, then the selection, then the search filter, then the action bound to `esc` |
+
+- `d` and `y` stand for the single-letter keys of `delete_items` and `copy_items`, which now wait for a motion. Longer keys such as `delete` or `ctrl+c`, and all keys of `cut_items` (`x`) and `permanently_delete_items`, act at once and also take a count, such as `3x`.
+- After `d`, `y` or `g`, a key that doesn't complete the command only cancels it. This includes `ctrl+c`, which quits in the Vim hotkeys. superfile doesn't show a half-typed command on the screen.
+- The keys in the table can't be changed, and they replace other hotkeys on the same key while the file panel is focused. With the default hotkeys, `ctrl+d` no longer deletes (use `delete`), and `H` and `L` no longer switch panels (use `shift+left` and `tab`). With the Vim hotkeys, `ctrl+d` no longer focuses the metadata panel and `ctrl+f` no longer toggles the footer, so bind `focus_on_metadata` and `toggle_footer` to other keys if you need them.
+- `v` and `V` start a new range and drop items that were selected before. Pressed again, they leave the range. Changing the sort order or toggling dotfiles keeps the selected items, but the range no longer follows the cursor. To select single items, use `change_panel_mode` on another key, such as `m` in the Vim hotkeys.
