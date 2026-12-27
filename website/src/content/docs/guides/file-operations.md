@@ -20,15 +20,9 @@ Press `ctrl+r` to rename. If the new name is taken, superfile warns you; press `
 
 `ctrl+c` and `ctrl+x` put items on superfile's own clipboard, shown in the clipboard panel. `ctrl+v` pastes them into the current folder.
 
-- Pasting a copy never overwrites. A name clash makes `name(1).ext`.
+- Pasting never overwrites. A name clash makes `name(1).ext`.
 - After a copy, the clipboard keeps its items, so you can paste again. After a cut, it is emptied.
 - Symlinks are copied as links.
-
-:::caution
-
-A cut doesn't rename on a name clash. A moved file replaces the existing file, and a moved folder is merged into the existing folder.
-
-:::
 
 ## Delete
 

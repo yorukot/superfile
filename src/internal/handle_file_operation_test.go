@@ -435,6 +435,50 @@ func TestPasteItem(t *testing.T) {
 	})
 }
 
+func TestMoveElementKeepsExisting(t *testing.T) {
+	t.Run("File", func(t *testing.T) {
+		dir := t.TempDir()
+		src, dst := filepath.Join(dir, "a", "test.txt"), filepath.Join(dir, "b", "test.txt")
+		utils.SetupDirectories(t, filepath.Dir(src), filepath.Dir(dst))
+		utils.SetupFilesWithData(t, []byte("A"), src)
+		utils.SetupFilesWithData(t, []byte("B"), dst)
+
+		require.NoError(t, moveElement(src, dst))
+		assert.NoFileExists(t, src)
+		requireContent(t, dst, "B")
+		requireContent(t, filepath.Join(dir, "b", "test(1).txt"), "A")
+	})
+
+	t.Run("Directory is not merged", func(t *testing.T) {
+		dir := t.TempDir()
+		src, dst := filepath.Join(dir, "a", "data"), filepath.Join(dir, "b", "data")
+		utils.SetupDirectories(t, src, dst)
+		utils.SetupFilesWithData(t, []byte("A"), filepath.Join(src, "test.txt"))
+		utils.SetupFilesWithData(t, []byte("B"), filepath.Join(dst, "test.txt"))
+
+		require.NoError(t, moveElement(src, dst))
+		assert.NoDirExists(t, src)
+		requireContent(t, filepath.Join(dst, "test.txt"), "B")
+		requireContent(t, filepath.Join(dir, "b", "data(1)", "test.txt"), "A")
+	})
+
+	t.Run("Dangling symlink", func(t *testing.T) {
+		dir := t.TempDir()
+		src, dst := filepath.Join(dir, "a", "test.txt"), filepath.Join(dir, "b", "test.txt")
+		utils.SetupDirectories(t, filepath.Dir(src), filepath.Dir(dst))
+		utils.SetupFilesWithData(t, []byte("A"), src)
+		if err := os.Symlink("missing", dst); err != nil {
+			t.Skipf("symlinks unavailable: %v", err)
+		}
+
+		require.NoError(t, moveElement(src, dst))
+		target, err := os.Readlink(dst)
+		require.NoError(t, err)
+		assert.Equal(t, "missing", target)
+		requireContent(t, filepath.Join(dir, "b", "test(1).txt"), "A")
+	})
+}
+
 // ------  Very specific utilities that are required for this test case file only
 
 // Helper function to setup model and perform copy/cut operation
@@ -454,6 +498,13 @@ func setupModelAndPerformOperation(t *testing.T, startDir string, useSelectMode 
 	verifyClipboardState(t, m, isCut, useSelectMode, selectedItemsCount)
 
 	return m
+}
+
+func requireContent(t *testing.T, path, content string) {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	require.NoError(t, err)
+	require.Equal(t, content, string(data))
 }
 
 func ensureOneProcessDone(t *testing.T, m *model) {
