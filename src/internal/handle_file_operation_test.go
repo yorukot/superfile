@@ -1,8 +1,10 @@
 package internal
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -85,42 +87,91 @@ func TestCopyPath(t *testing.T) {
 		assert.Empty(t, copiedText)
 	})
 
-	t.Run("OSC 52 Copies Path Through The Terminal", func(t *testing.T) {
-		copiedText = ""
+	for _, tt := range []struct {
+		name   string
+		hotkey string
+		want   string
+	}{
+		{"OSC 52 Copies Path Through The Terminal", common.Hotkeys.CopyPath[0], file1},
+		{"OSC 52 Copies PWD Through The Terminal", common.Hotkeys.CopyPWD[0], curTestDir},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			copiedText = ""
+			m := defaultTestModel(curTestDir)
+			captureClipboard(m)
+			m.osc52Clipboard = true
+			setFilePanelSelectedItemByLocation(t, m.getFocusedFilePanel(), file1)
+
+			cmd := TeaUpdate(m, utils.TeaRuneKeyMsg(tt.hotkey))
+
+			assert.Empty(t, copiedText, "clipboard tools run in their own command")
+			assert.Contains(t, runCmd(cmd), tea.SetClipboard(tt.want)())
+			assert.Equal(t, tt.want, copiedText, "clipboard tools still run, for ssh -X")
+		})
+	}
+
+	t.Run("OSC 52 Keeps The Order Of Consecutive Copies", func(t *testing.T) {
 		m := defaultTestModel(curTestDir)
-		captureClipboard(m)
 		m.osc52Clipboard = true
+		var toolCopies []string
+		m.clipboardWriter = func(text string) error {
+			toolCopies = append(toolCopies, text)
+			return errors.New("no display")
+		}
 		setFilePanelSelectedItemByLocation(t, m.getFocusedFilePanel(), file1)
 
-		cmd := TeaUpdate(m, utils.TeaRuneKeyMsg(common.Hotkeys.CopyPath[0]))
+		first := TeaUpdate(m, utils.TeaRuneKeyMsg(common.Hotkeys.CopyPWD[0]))
+		// Both are made while the first copy is still running, so only the last one is kept
+		assert.Nil(t, TeaUpdate(m, utils.TeaRuneKeyMsg(common.Hotkeys.CopyPWD[0])))
+		assert.Nil(t, TeaUpdate(m, utils.TeaRuneKeyMsg(common.Hotkeys.CopyPath[0])))
 
-		require.NotNil(t, cmd)
-		batch, ok := cmd().(tea.BatchMsg)
-		require.True(t, ok)
-		require.Len(t, batch, 2)
-		assert.Equal(t, tea.SetClipboard(file1)(), batch[0]())
-		assert.Empty(t, copiedText, "clipboard tools run in their own command")
-		batch[1]()
-		assert.Equal(t, file1, copiedText, "clipboard tools still run, for ssh -X")
+		msgs := runCmd(first)
+		assert.Contains(t, msgs, tea.SetClipboard(curTestDir)())
+		assert.Equal(t, []string{curTestDir}, toolCopies)
+
+		// The clipboard tool has not reported back yet, OSC 52 must not wait for it
+		assert.Contains(t, runCmd(TeaUpdate(m, osc52CopyDoneMsg{})), tea.SetClipboard(file1)())
+		assert.Equal(t, []string{curTestDir}, toolCopies)
+
+		runCmd(TeaUpdate(m, clipboardToolCopyDoneMsg{}))
+		assert.Equal(t, []string{curTestDir, file1}, toolCopies)
+
+		assert.Nil(t, TeaUpdate(m, osc52CopyDoneMsg{}))
+		assert.Nil(t, TeaUpdate(m, clipboardToolCopyDoneMsg{}))
+		assert.NotNil(t, TeaUpdate(m, utils.TeaRuneKeyMsg(common.Hotkeys.CopyPath[0])))
 	})
+}
 
-	t.Run("OSC 52 Copies PWD Through The Terminal", func(t *testing.T) {
-		copiedText = ""
-		m := defaultTestModel(curTestDir)
-		captureClipboard(m)
-		m.osc52Clipboard = true
+// runCmd runs cmd, and every command batched or sequenced in it, and returns their messages.
+func runCmd(cmd tea.Cmd) []tea.Msg {
+	if cmd == nil {
+		return nil
+	}
+	msg := cmd()
+	// The type of tea.Sequence's message is not exported
+	v := reflect.ValueOf(msg)
+	if v.Kind() != reflect.Slice || v.Type().Elem() != reflect.TypeFor[tea.Cmd]() {
+		return []tea.Msg{msg}
+	}
+	var msgs []tea.Msg
+	for i := range v.Len() {
+		nested, _ := v.Index(i).Interface().(tea.Cmd)
+		msgs = append(msgs, runCmd(nested)...)
+	}
+	return msgs
+}
 
-		cmd := TeaUpdate(m, utils.TeaRuneKeyMsg(common.Hotkeys.CopyPWD[0]))
+func TestOSC52ClipboardConfig(t *testing.T) {
+	t.Setenv("SSH_TTY", "")
+	t.Setenv("SSH_CONNECTION", "")
+	original := common.Config.OSC52Clipboard
+	t.Cleanup(func() { common.Config.OSC52Clipboard = original })
 
-		require.NotNil(t, cmd)
-		batch, ok := cmd().(tea.BatchMsg)
-		require.True(t, ok)
-		require.Len(t, batch, 2)
-		assert.Equal(t, tea.SetClipboard(curTestDir)(), batch[0]())
-		assert.Empty(t, copiedText, "clipboard tools run in their own command")
-		batch[1]()
-		assert.Equal(t, curTestDir, copiedText, "clipboard tools still run, for ssh -X")
-	})
+	common.Config.OSC52Clipboard = false
+	assert.False(t, defaultTestModel(t.TempDir()).osc52Clipboard)
+
+	common.Config.OSC52Clipboard = true
+	assert.True(t, defaultTestModel(t.TempDir()).osc52Clipboard)
 }
 
 func TestInSSHSession(t *testing.T) {

@@ -27,6 +27,22 @@ func (msg BaseMessage) GetReqID() int {
 	return msg.reqID
 }
 
+type osc52CopyDoneMsg struct {
+	BaseMessage
+}
+
+func (msg osc52CopyDoneMsg) ApplyToModel(m *model) tea.Cmd {
+	return m.osc52Queue.done(osc52CopyCmd)
+}
+
+type clipboardToolCopyDoneMsg struct {
+	BaseMessage
+}
+
+func (msg clipboardToolCopyDoneMsg) ApplyToModel(m *model) tea.Cmd {
+	return m.clipboardToolQueue.done(m.clipboardToolCopyCmd)
+}
+
 type PasteOperationMsg struct {
 	BaseMessage
 

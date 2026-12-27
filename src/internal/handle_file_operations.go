@@ -594,17 +594,60 @@ func (m *model) copyPWD() tea.Cmd {
 
 func (m *model) copyToClipboard(text string, errMsg string) tea.Cmd {
 	if m.osc52Clipboard {
-		// The clipboard tools can still work over ssh -X, so their error is expected here.
-		// They run in their own command so a slow or hung tool can't hold back OSC 52.
-		return tea.Batch(tea.SetClipboard(text), func() tea.Msg {
-			_ = m.writeClipboard(text)
-			return nil
-		})
+		// The clipboard tools can still work over ssh -X, so they run too. They have their
+		// own queue so a slow or hung tool can't hold back OSC 52.
+		return tea.Batch(
+			m.osc52Queue.push(text, osc52CopyCmd),
+			m.clipboardToolQueue.push(text, m.clipboardToolCopyCmd),
+		)
 	}
 	if err := m.writeClipboard(text); err != nil {
 		slog.Error(errMsg, "error", err)
 	}
 	return nil
+}
+
+// copyQueue runs one clipboard write at a time, so that an older copy can't overwrite a newer one.
+// Only the latest of the copies made during a write is kept. It is only used from Update().
+type copyQueue struct {
+	busy    bool
+	pending *string
+}
+
+func (q *copyQueue) push(text string, write func(string) tea.Cmd) tea.Cmd {
+	if q.busy {
+		q.pending = &text
+		return nil
+	}
+	q.busy = true
+	return write(text)
+}
+
+// done is called when a write finishes, and starts the pending one if there is any.
+func (q *copyQueue) done(write func(string) tea.Cmd) tea.Cmd {
+	q.busy = false
+	if q.pending == nil {
+		return nil
+	}
+	text := *q.pending
+	q.pending = nil
+	return q.push(text, write)
+}
+
+func osc52CopyCmd(text string) tea.Cmd {
+	return tea.Sequence(tea.SetClipboard(text), func() tea.Msg {
+		return osc52CopyDoneMsg{}
+	})
+}
+
+func (m *model) clipboardToolCopyCmd(text string) tea.Cmd {
+	return func() tea.Msg {
+		// Expected to fail when there is no clipboard tool or display on this host
+		if err := m.writeClipboard(text); err != nil {
+			slog.Debug("Clipboard tool failed, text was still sent via OSC 52", "error", err)
+		}
+		return clipboardToolCopyDoneMsg{}
+	}
 }
 
 // Over SSH, the clipboard tools on this host write to the remote clipboard (or are missing),
