@@ -83,7 +83,17 @@ func (m *model) getCompressSelectedFilesCmd() tea.Cmd {
 	}
 }
 
-func zipSources(sources []string, totalFiles int, target string, processBar *processbar.Model) error {
+// Process bar operations used by zipSources. *processbar.Model satisfies it; tests wrap
+// the model to observe the moment a process update is sent.
+type compressProcessBar interface {
+	SendAddProcessMsg(
+		currentFile string, operation processbar.OperationType, total int, blockingSend bool,
+	) (processbar.Process, error)
+	SendUpdateProcessMsg(p processbar.Process, blockingSend bool) error
+	TrySendingUpdateProcessMsg(p processbar.Process)
+}
+
+func zipSources(sources []string, totalFiles int, target string, processBar compressProcessBar) error {
 	var err error
 
 	p, err := processBar.SendAddProcessMsg(filepath.Base(target), processbar.OpCompress, totalFiles, true)
@@ -114,13 +124,20 @@ func zipSources(sources []string, totalFiles int, target string, processBar *pro
 	// central directory, so until it and the file close have returned the archive
 	// on disk is not a valid zip. Reporting success first lets a caller that reacts
 	// to the completion update open a half-written archive.
-	if closeErr := writer.Close(); closeErr != nil {
-		slog.Error("Error closing zip writer", "error", closeErr)
+	var closeErr error
+	if err := writer.Close(); err != nil {
+		slog.Error("Error closing zip writer", "error", err)
 		p.State = processbar.Failed
+		p.ErrorMsg = err.Error()
+		closeErr = err
 	}
-	if closeErr := f.Close(); closeErr != nil {
-		slog.Error("Error closing zip file", "error", closeErr)
+	if err := f.Close(); err != nil {
+		slog.Error("Error closing zip file", "error", err)
 		p.State = processbar.Failed
+		p.ErrorMsg = err.Error()
+		if closeErr == nil {
+			closeErr = err
+		}
 	}
 
 	if p.State != processbar.Failed {
@@ -133,10 +150,10 @@ func zipSources(sources []string, totalFiles int, target string, processBar *pro
 	if pSendErr != nil {
 		slog.Error("Error sending process update", "error", pSendErr)
 	}
-	return nil
+	return closeErr
 }
 
-func zipSourcesCore(sources []string, processBar *processbar.Model,
+func zipSourcesCore(sources []string, processBar compressProcessBar,
 	p *processbar.Process, writer *zip.Writer) {
 	for _, src := range sources {
 		srcParentDir := filepath.Dir(src)
