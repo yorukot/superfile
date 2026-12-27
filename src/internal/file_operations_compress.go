@@ -118,26 +118,33 @@ func zipSources(sources []string, totalFiles int, target string, processBar comp
 	}
 	writer := zip.NewWriter(f)
 
-	zipSourcesCore(sources, processBar, &p, writer)
+	walkErr := zipSourcesCore(sources, processBar, &p, writer)
+	if walkErr != nil {
+		p.State = processbar.Failed
+		p.ErrorMsg = walkErr.Error()
+	}
 
 	// Close the archive before reporting completion. zip.Writer.Close writes the
 	// central directory, so until it and the file close have returned the archive
 	// on disk is not a valid zip. Reporting success first lets a caller that reacts
 	// to the completion update open a half-written archive.
-	var closeErr error
+	var resultErr error
 	if err := writer.Close(); err != nil {
 		slog.Error("Error closing zip writer", "error", err)
 		p.State = processbar.Failed
 		p.ErrorMsg = err.Error()
-		closeErr = err
+		resultErr = err
 	}
 	if err := f.Close(); err != nil {
 		slog.Error("Error closing zip file", "error", err)
 		p.State = processbar.Failed
 		p.ErrorMsg = err.Error()
-		if closeErr == nil {
-			closeErr = err
+		if resultErr == nil {
+			resultErr = err
 		}
+	}
+	if resultErr == nil {
+		resultErr = walkErr
 	}
 
 	if p.State != processbar.Failed {
@@ -150,11 +157,11 @@ func zipSources(sources []string, totalFiles int, target string, processBar comp
 	if pSendErr != nil {
 		slog.Error("Error sending process update", "error", pSendErr)
 	}
-	return closeErr
+	return resultErr
 }
 
 func zipSourcesCore(sources []string, processBar compressProcessBar,
-	p *processbar.Process, writer *zip.Writer) {
+	p *processbar.Process, writer *zip.Writer) error {
 	for _, src := range sources {
 		srcParentDir := filepath.Dir(src)
 		err := filepath.Walk(src, func(path string, info os.FileInfo, err error) error {
@@ -178,10 +185,10 @@ func zipSourcesCore(sources []string, processBar compressProcessBar,
 		})
 		if err != nil {
 			slog.Error("Error while zip file", "error", err)
-			p.State = processbar.Failed
-			break
+			return err
 		}
 	}
+	return nil
 }
 
 func writeZipFile(path string, relPath string, info os.FileInfo, writer *zip.Writer) error {

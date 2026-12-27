@@ -100,6 +100,10 @@ func TestZipSources(t *testing.T) {
 
 			err = zipSources(sources, totalFiles, targetZip, &processBar)
 
+			if tt.expectErrorValidate {
+				require.Error(t, err, "zipSources should return error")
+				return
+			}
 			require.NoError(t, err, "zipSources should not return error")
 
 			zipReader, err := zip.OpenReader(targetZip)
@@ -206,6 +210,24 @@ func TestZipSourcesInvalidTarget(t *testing.T) {
 	require.NoError(t, err, "valid source generates error on validation")
 	err = zipSources([]string{testFile}, totalFiles, invalidTarget, &processBar)
 	require.Error(t, err, "zipSources should return error for invalid target")
+}
+
+func TestZipSourcesReturnsErrorWhenSourceDisappears(t *testing.T) {
+	processBar := processbar.New()
+	processBar.ListenForChannelUpdates()
+	t.Cleanup(processBar.SendStopListeningMsgBlocking)
+	tempDir := t.TempDir()
+	keep := filepath.Join(tempDir, "keep.txt")
+	gone := filepath.Join(tempDir, "gone.txt")
+	utils.SetupFilesWithData(t, []byte("keep"), keep)
+	utils.SetupFilesWithData(t, []byte("gone"), gone)
+	totalFiles, err := validateCompressOperation([]string{keep, gone})
+	require.NoError(t, err)
+	require.NoError(t, os.Remove(gone))
+
+	targetZip := filepath.Join(tempDir, "out.zip")
+	err = zipSources([]string{keep, gone}, totalFiles, targetZip, &processBar)
+	require.Error(t, err, "zipSources should return an error when a source disappears")
 }
 
 func TestGetZipArchiveName(t *testing.T) {
