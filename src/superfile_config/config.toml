@@ -73,6 +73,12 @@ shell_close_on_success = false
 # Number of lines to scroll for PgUp/PgDown keys (0: full page, default behavior).
 page_scroll_size = 0
 
+#-- Vim Motions
+# Enable Vim motions, counts and operators in the file panel, like gg, 5j, dd and V.
+# Recommended together with the Vim hotkeys. More details can be found at
+# https://superfile.dev/configure/custom-hotkeys/#vim-motions
+vim_motions = false
+
 #-- Debug Mode
 debug = false
 

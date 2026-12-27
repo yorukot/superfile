@@ -264,8 +264,27 @@ func getData() []hotkeydata { //nolint: funlen // This should be self contained
 			hotkeyWorkType: normalType,
 		},
 	}
+	if common.Config.VimMotions {
+		data = append(data, getVimData()...)
+	}
 
 	return data
+}
+
+func getVimData() []hotkeydata {
+	return []hotkeydata{
+		{subTitle: "Vim motions (replace the hotkeys above in the file panel)"},
+		{hotkey: []string{"5j", "5k"}, description: "Move 5 items down or up"},
+		{hotkey: []string{"gg", "G", "5G"}, description: "Go to the first, last or 5th item"},
+		{hotkey: []string{"ctrl+d", "ctrl+u"}, description: "Half a page down or up"},
+		{hotkey: []string{"ctrl+f", "ctrl+b"}, description: "Page down or up"},
+		{hotkey: []string{"H", "M", "L"}, description: "Go to the top, middle or bottom of the visible items"},
+		{hotkey: []string{"n", "N"}, description: "Next or previous match of the active search"},
+		{hotkey: []string{"3dd", "dj", "yG"}, description: "Delete or copy a range, if d and y are bound to it"},
+		{hotkey: []string{"3x"}, description: "Other delete, copy and cut keys also take a count"},
+		{hotkey: []string{"v", "V"}, description: "Select a range that follows the cursor"},
+		{hotkey: []string{"esc"}, description: "Leave a half-typed command, the selection or the search"},
+	}
 }
 
 func removeOrphanSections(items []hotkeydata) []hotkeydata {

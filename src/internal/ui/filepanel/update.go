@@ -6,10 +6,12 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/yorukot/superfile/src/internal/common"
 	"github.com/yorukot/superfile/src/pkg/utils"
 )
 
 func (m *Model) ChangeFilePanelMode() {
+	m.forgetRange()
 	switch m.PanelMode {
 	case SelectMode:
 		m.ResetSelected()
@@ -52,6 +54,10 @@ func (m *Model) UpdateCurrentFilePanelDir(path string) error {
 	}
 	// Calculations for the directory we are leaving are not needed anymore
 	m.CancelDirSizeCalcs()
+	if common.Config.VimMotions {
+		// Items selected in the old directory would be invisible, but still be acted on
+		m.LeaveSelectMode()
+	}
 	// Switch to "path"
 	m.Location = path
 

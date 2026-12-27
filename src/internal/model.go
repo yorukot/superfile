@@ -327,6 +327,9 @@ func (m *model) handleKeyInput(msg tea.KeyPressMsg) tea.Cmd {
 	case m.helpMenu.IsOpen():
 		m.helpMenu.HandleKey(msg.String())
 
+	// Before quit, which esc can be bound to
+	case common.Config.VimMotions && m.handleVimKey(msg.String()):
+
 	case slices.Contains(common.Hotkeys.Quit, msg.String()):
 		m.modelQuitState = quitInitiated
 

@@ -1,6 +1,7 @@
 package helpmenu
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/charmbracelet/x/ansi"
@@ -40,4 +41,19 @@ func TestNavigationKeepsCursorVisible(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestVimSection(t *testing.T) {
+	require.NoError(t, common.PopulateGlobalConfigs())
+	t.Cleanup(func() { common.Config.VimMotions = false })
+	hasVimSection := func() bool {
+		m := New()
+		m.SetDimensions(90, 30)
+		m.Open()
+		m.ListUp()
+		return strings.Contains(ansi.Strip(m.Render()), "Vim motions")
+	}
+	require.False(t, hasVimSection())
+	common.Config.VimMotions = true
+	require.True(t, hasVimSection())
 }

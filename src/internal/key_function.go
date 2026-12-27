@@ -3,6 +3,7 @@ package internal
 import (
 	"errors"
 	"log/slog"
+	"reflect"
 	"slices"
 
 	"github.com/yorukot/superfile/src/internal/common"
@@ -170,6 +171,30 @@ func (m *model) mainKey(msg string) tea.Cmd { //nolint: gocyclo,cyclop,funlen,go
 	return nil
 }
 
+// handleVimKey returns false if key is not part of a Vim command and keeps its usual meaning
+func (m *model) handleVimKey(key string) bool {
+	if m.focusPanel != nonePanelFocus {
+		return false
+	}
+	panel := m.getFocusedFilePanel()
+	operator, handled := panel.HandleVimKey(key)
+	if operator == "" {
+		return handled
+	}
+	if cmd := m.filePanelSelectModeKey(operator); cmd != nil {
+		// Open the delete dialog now, so that keys typed ahead can't change the selection
+		msg := cmd()
+		if notifyMsg, ok := msg.(NotifyModalUpdateMsg); ok {
+			notifyMsg.ApplyToModel(m)
+		} else {
+			slog.Error("Unexpected message from Vim operator", "operator", operator, "msgType", reflect.TypeOf(msg))
+		}
+		return true
+	}
+	panel.EndVimSelection()
+	return true
+}
+
 func (m *model) normalAndBrowserModeKey(msg string) tea.Cmd {
 	// if not focus on the filepanel return
 	if !m.getFocusedFilePanel().IsFocused {
@@ -287,7 +312,9 @@ func (m *model) handleNotifyModelCancel(action notify.ConfirmActionType) tea.Cmd
 		m.cancelRename()
 	case notify.QuitAction:
 		m.modelQuitState = notQuitting
-	case notify.DeleteAction, notify.NoAction, notify.PermanentDeleteAction:
+	case notify.DeleteAction, notify.PermanentDeleteAction:
+		m.getFocusedFilePanel().CancelVimOperator()
+	case notify.NoAction:
 		// Do nothing
 	default:
 		slog.Error("Unknown type of action", "action", action)
