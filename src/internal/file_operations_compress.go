@@ -114,6 +114,13 @@ func zipSources(sources []string, totalFiles int, target string, processBar comp
 
 	f, err := os.Create(target)
 	if err != nil {
+		p.State = processbar.Failed
+		p.ErrorMsg = err.Error()
+		p.DoneTime = time.Now()
+		pSendErr := processBar.SendUpdateProcessMsg(p, true)
+		if pSendErr != nil {
+			slog.Error("Error sending process update", "error", pSendErr)
+		}
 		return err
 	}
 	writer := zip.NewWriter(f)

@@ -208,8 +208,20 @@ func TestZipSourcesInvalidTarget(t *testing.T) {
 	invalidTarget := "/invalid/path/test.zip"
 	totalFiles, err := validateCompressOperation([]string{testFile})
 	require.NoError(t, err, "valid source generates error on validation")
-	err = zipSources([]string{testFile}, totalFiles, invalidTarget, &processBar)
+
+	var finalState processbar.ProcessState = -1
+	var finalErrMsg string
+	checking := &checkingProcessBar{
+		Model: &processBar,
+		onUpdate: func(p processbar.Process) {
+			finalState = p.State
+			finalErrMsg = p.ErrorMsg
+		},
+	}
+	err = zipSources([]string{testFile}, totalFiles, invalidTarget, checking)
 	require.Error(t, err, "zipSources should return error for invalid target")
+	require.Equal(t, processbar.Failed, finalState, "failed target must finalize the process")
+	require.NotEmpty(t, finalErrMsg, "failed target must report the error")
 }
 
 func TestZipSourcesReturnsErrorWhenSourceDisappears(t *testing.T) {
