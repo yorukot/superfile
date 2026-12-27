@@ -7,13 +7,14 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"syscall"
 	"time"
+
+	"github.com/yorukot/superfile/src/pkg/utils"
 )
 
 const trashInfoDateLayout = "2006-01-02T15:04:05"
@@ -70,9 +71,11 @@ func Move(path string) (Result, error) {
 		return Result{OriginalPath: srcAbs, Backend: BackendFreeDesktop}, err
 	}
 
-	if err := movePath(srcAbs, filesPath); err != nil {
-		_ = os.Remove(infoPath)
-		_ = os.RemoveAll(filesPath)
+	if err := utils.MoveNoReplace(srcAbs, filesPath); err != nil {
+		// The trash has a complete copy if only removing the original failed
+		if _, statErr := os.Lstat(filesPath); os.IsNotExist(statErr) {
+			_ = os.Remove(infoPath)
+		}
 		return Result{OriginalPath: srcAbs, Backend: BackendFreeDesktop}, err
 	}
 
@@ -408,93 +411,4 @@ func isInsideKnownTrash(path string) bool {
 func isPathWithin(path, root string) bool {
 	rel, err := filepath.Rel(root, path)
 	return err == nil && (rel == "." || (rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))))
-}
-
-func movePath(src, dst string) error {
-	if err := os.Rename(src, dst); err == nil {
-		return nil
-	} else if !errors.Is(err, syscall.EXDEV) {
-		return err
-	}
-	if err := copyPath(src, dst); err != nil {
-		return err
-	}
-	if err := os.RemoveAll(src); err != nil {
-		_ = os.RemoveAll(dst)
-		return err
-	}
-	return nil
-}
-
-func copyPath(src, dst string) error {
-	info, err := os.Lstat(src)
-	if err != nil {
-		return err
-	}
-	switch {
-	case info.Mode()&os.ModeSymlink != 0:
-		target, err := os.Readlink(src)
-		if err != nil {
-			return err
-		}
-		return os.Symlink(target, dst)
-	case info.IsDir():
-		return copyDir(src, dst, info)
-	default:
-		return copyFile(src, dst, info)
-	}
-}
-
-func copyDir(src, dst string, info os.FileInfo) error {
-	if err := os.Mkdir(dst, 0o700); err != nil {
-		return err
-	}
-	entries, err := os.ReadDir(src)
-	if err != nil {
-		return err
-	}
-	for _, entry := range entries {
-		if err := copyPath(filepath.Join(src, entry.Name()), filepath.Join(dst, entry.Name())); err != nil {
-			return err
-		}
-	}
-	if err := os.Chmod(dst, info.Mode().Perm()); err != nil {
-		return err
-	}
-	return os.Chtimes(dst, info.ModTime(), info.ModTime())
-}
-
-func copyFile(src, dst string, info os.FileInfo) error {
-	srcFile, err := os.Open(src)
-	if err != nil {
-		return err
-	}
-	defer srcFile.Close()
-
-	dstFile, err := os.OpenFile(dst, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
-	if err != nil {
-		return err
-	}
-	removeOnError := true
-	defer func() {
-		_ = dstFile.Close()
-		if removeOnError {
-			_ = os.Remove(dst)
-		}
-	}()
-
-	if _, err := io.Copy(dstFile, srcFile); err != nil {
-		return err
-	}
-	if err := dstFile.Close(); err != nil {
-		return err
-	}
-	if err := os.Chmod(dst, info.Mode().Perm()); err != nil {
-		return err
-	}
-	if err := os.Chtimes(dst, info.ModTime(), info.ModTime()); err != nil {
-		return err
-	}
-	removeOnError = false
-	return nil
 }

@@ -101,7 +101,7 @@ func makeCreateProcessor(location string,
 			if err != nil {
 				process.State = processbar.Failed
 				slog.Error("Error in create operation", "item", item, "error", err)
-				process.ErrorMsg = formatFileError(item, err)
+				process.ErrorMsg = formatFileError(process.Operation, item, err)
 				notProcessed = items[i:]
 				break
 			}

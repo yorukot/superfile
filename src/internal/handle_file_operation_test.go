@@ -1,6 +1,7 @@
 package internal
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -433,6 +434,19 @@ func TestPasteItem(t *testing.T) {
 		// Verify duplicate file with different name
 		verifyDestinationFiles(t, destDir, []string{"duplicate(1).txt"})
 	})
+}
+
+func TestFormatFileErrorNamesOperation(t *testing.T) {
+	dir := t.TempDir()
+	err := utils.MoveNoReplace(filepath.Join(dir, "missing"), filepath.Join(dir, "new"))
+	require.Error(t, err)
+	assert.Contains(t, formatFileError(processbar.OpCut, "missing", err), "Moving missing")
+	assert.Contains(t, formatFileError(processbar.OpDelete, "missing", err), "Deleting missing")
+
+	linkErr := &os.LinkError{Op: "symlink", Old: "target", New: "tmp/link", Err: os.ErrPermission}
+	assert.Equal(t, "Moving src: \n"+os.ErrPermission.Error(), formatFileError(processbar.OpCut, "src", linkErr))
+	assert.Equal(t, "Moving src: \nremove tmp yourself: "+os.ErrPermission.Error(),
+		formatFileError(processbar.OpCut, "src", fmt.Errorf("remove tmp yourself: %w", linkErr)))
 }
 
 func TestMoveElementKeepsExisting(t *testing.T) {

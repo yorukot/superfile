@@ -55,10 +55,12 @@ func markProcessDone(process processbar.Process, processBarModel *processbar.Mod
 	}
 }
 
-func formatFileError(filePath string, err error) string {
+func formatFileError(operation processbar.OperationType, filePath string, err error) string {
 	var e *os.LinkError
 	if errors.As(err, &e) {
-		return fmt.Sprintf("Deleting %s: \n%s", filePath, e.Err.Error())
+		// Drops only the paths of the link error, not the text of errors around it
+		reason := strings.Replace(err.Error(), e.Error(), e.Err.Error(), 1)
+		return fmt.Sprintf("%s %s: \n%s", operation.GetVerb(), filePath, reason)
 	}
 	return err.Error()
 }
@@ -200,7 +202,7 @@ func makeDeleteProcessor(process processbar.Process,
 			if err != nil {
 				process.State = processbar.Failed
 				slog.Error("Error in delete operation", "item", item, "useTrash", useTrash, "error", err)
-				process.ErrorMsg = formatFileError(item, err)
+				process.ErrorMsg = formatFileError(process.Operation, item, err)
 				notProcessed = items[i:]
 				break
 			}
@@ -342,7 +344,7 @@ func makePasteProcessor(process processbar.Process,
 				slog.Error(errMessage, "error", err)
 				slog.Debug("model.pasteItem - paste failure", "error", err,
 					"current item", filePath, "errMessage", errMessage)
-				process.ErrorMsg = formatFileError(filePath, err)
+				process.ErrorMsg = formatFileError(process.Operation, filePath, err)
 				notProcessed = items[i:]
 				break
 			}
