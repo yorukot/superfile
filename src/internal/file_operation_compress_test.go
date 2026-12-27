@@ -2,11 +2,13 @@ package internal
 
 import (
 	"archive/zip"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -138,6 +140,52 @@ func validateZipExtraction(t *testing.T, zipReader *zip.ReadCloser, expectedFile
 	for foundFile := range foundFiles {
 		_, expected := expectedFiles[foundFile]
 		require.True(t, expected, "unexpected file %s found in ZIP", foundFile)
+	}
+}
+
+func TestZipSourcesReportsSuccessAfterArchiveClosed(t *testing.T) {
+	processBar := processbar.New()
+	tempDir := t.TempDir()
+	srcDir := filepath.Join(tempDir, "srcdir")
+	utils.SetupDirectories(t, srcDir)
+	const fileCount = 100
+	for i := range fileCount {
+		filePath := filepath.Join(srcDir, fmt.Sprintf("file%03d.txt", i))
+		utils.SetupFilesWithData(t, []byte("payload"), filePath)
+	}
+	targetZip := filepath.Join(tempDir, "out.zip")
+
+	// Consume the processbar update messages one by one. The moment the process is
+	// reported Successful, the archive on disk must already be a valid zip.
+	openErrCh := make(chan error, 1)
+	go func() {
+		for {
+			msg := processBar.GetListenCmd()()
+			if _, err := msg.Apply(&processBar); err != nil {
+				continue
+			}
+			processes := processBar.GetProcessesSlice()
+			if len(processes) == 1 && processes[0].State == processbar.Successful {
+				zipReader, err := zip.OpenReader(targetZip)
+				if err == nil {
+					err = zipReader.Close()
+				}
+				openErrCh <- err
+				return
+			}
+		}
+	}()
+
+	totalFiles, err := validateCompressOperation([]string{srcDir})
+	require.NoError(t, err)
+	require.Equal(t, fileCount, totalFiles)
+	require.NoError(t, zipSources([]string{srcDir}, totalFiles, targetZip, &processBar))
+
+	select {
+	case err := <-openErrCh:
+		require.NoError(t, err, "archive must be a valid zip when compression is reported successful")
+	case <-time.After(DefaultTestTimeout):
+		t.Fatal("timed out waiting for the compression completion update")
 	}
 }
 

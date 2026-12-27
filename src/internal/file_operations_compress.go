@@ -106,11 +106,22 @@ func zipSources(sources []string, totalFiles int, target string, processBar *pro
 	if err != nil {
 		return err
 	}
-	defer f.Close()
 	writer := zip.NewWriter(f)
-	defer writer.Close()
 
 	zipSourcesCore(sources, processBar, &p, writer)
+
+	// Close the archive before reporting completion. zip.Writer.Close writes the
+	// central directory, so until it and the file close have returned the archive
+	// on disk is not a valid zip. Reporting success first lets a caller that reacts
+	// to the completion update open a half-written archive.
+	if closeErr := writer.Close(); closeErr != nil {
+		slog.Error("Error closing zip writer", "error", closeErr)
+		p.State = processbar.Failed
+	}
+	if closeErr := f.Close(); closeErr != nil {
+		slog.Error("Error closing zip file", "error", closeErr)
+		p.State = processbar.Failed
+	}
 
 	if p.State != processbar.Failed {
 		// TODO: User p.SetSuccessful(), p.SetFailed()
