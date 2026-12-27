@@ -1,6 +1,7 @@
 package internal
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -642,9 +643,13 @@ func osc52CopyCmd(text string) tea.Cmd {
 
 func (m *model) clipboardToolCopyCmd(text string) tea.Cmd {
 	return func() tea.Msg {
-		// Expected to fail when there is no clipboard tool or display on this host
 		if err := m.writeClipboard(text); err != nil {
-			slog.Debug("Clipboard tool failed, text was still sent via OSC 52", "error", err)
+			level := slog.LevelError
+			if inSSHSession() {
+				// Expected, there is often no clipboard tool or display on the remote host
+				level = slog.LevelDebug
+			}
+			slog.Log(context.Background(), level, "Clipboard tool failed, text was still sent via OSC 52", "error", err)
 		}
 		return clipboardToolCopyDoneMsg{}
 	}
