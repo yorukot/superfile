@@ -238,8 +238,21 @@ func TestZipSourcesReturnsErrorWhenSourceDisappears(t *testing.T) {
 	require.NoError(t, os.Remove(gone))
 
 	targetZip := filepath.Join(tempDir, "out.zip")
-	err = zipSources([]string{keep, gone}, totalFiles, targetZip, &processBar)
+	var finalState processbar.ProcessState = -1
+	var finalErrMsg string
+	checking := &checkingProcessBar{
+		Model: &processBar,
+		onUpdate: func(p processbar.Process) {
+			finalState = p.State
+			finalErrMsg = p.ErrorMsg
+		},
+	}
+	err = zipSources([]string{keep, gone}, totalFiles, targetZip, checking)
 	require.Error(t, err, "zipSources should return an error when a source disappears")
+	require.Equal(t, processbar.Failed, finalState, "failed source walk must finalize the process")
+	require.NotEmpty(t, finalErrMsg, "failed source walk must report the error")
+	_, statErr := os.Stat(targetZip)
+	require.True(t, os.IsNotExist(statErr), "failed compression must remove the partial archive")
 }
 
 func TestGetZipArchiveName(t *testing.T) {

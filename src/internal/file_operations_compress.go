@@ -153,6 +153,13 @@ func zipSources(sources []string, totalFiles int, target string, processBar comp
 	if resultErr == nil {
 		resultErr = walkErr
 	}
+	if resultErr != nil {
+		// A failed compression leaves a partial archive; remove it after both closes
+		// have returned so the user is not left with a broken zip on disk.
+		if err := os.Remove(target); err != nil && !os.IsNotExist(err) {
+			slog.Error("Error removing incomplete archive", "error", err)
+		}
+	}
 
 	if p.State != processbar.Failed {
 		// TODO: User p.SetSuccessful(), p.SetFailed()
