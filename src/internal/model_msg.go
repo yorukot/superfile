@@ -7,11 +7,13 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/yorukot/superfile/src/internal/common"
 	"github.com/yorukot/superfile/src/internal/ui/filepanel"
 	"github.com/yorukot/superfile/src/internal/ui/metadata"
 	"github.com/yorukot/superfile/src/internal/ui/notify"
 	"github.com/yorukot/superfile/src/internal/ui/processbar"
 	"github.com/yorukot/superfile/src/internal/ui/spferror"
+	"github.com/yorukot/superfile/src/internal/undo"
 )
 
 type ModelUpdateMessage interface {
@@ -31,11 +33,13 @@ type PasteOperationMsg struct {
 	BaseMessage
 
 	state processbar.ProcessState
+	entry undo.Entry
 }
 
-func NewPasteOperationMsg(state processbar.ProcessState, reqID int) PasteOperationMsg {
+func NewPasteOperationMsg(state processbar.ProcessState, entry undo.Entry, reqID int) PasteOperationMsg {
 	return PasteOperationMsg{
 		state: state,
+		entry: entry,
 		BaseMessage: BaseMessage{
 			reqID: reqID,
 		},
@@ -43,6 +47,7 @@ func NewPasteOperationMsg(state processbar.ProcessState, reqID int) PasteOperati
 }
 
 func (msg PasteOperationMsg) ApplyToModel(m *model) tea.Cmd {
+	m.undoHistory.End(msg.entry)
 	if (msg.state == processbar.Failed || msg.state == processbar.Successful) && m.clipboard.IsCut() {
 		m.clipboard.Reset(false)
 	}
@@ -53,11 +58,13 @@ type CreateOperationMsg struct {
 	BaseMessage
 
 	state processbar.ProcessState
+	entry undo.Entry
 }
 
-func NewCreateOperationMsg(state processbar.ProcessState, reqID int) CreateOperationMsg {
+func NewCreateOperationMsg(state processbar.ProcessState, entry undo.Entry, reqID int) CreateOperationMsg {
 	return CreateOperationMsg{
 		state: state,
+		entry: entry,
 		BaseMessage: BaseMessage{
 			reqID: reqID,
 		},
@@ -65,6 +72,7 @@ func NewCreateOperationMsg(state processbar.ProcessState, reqID int) CreateOpera
 }
 
 func (msg CreateOperationMsg) ApplyToModel(m *model) tea.Cmd {
+	m.undoHistory.End(msg.entry)
 	return nil
 }
 
@@ -72,11 +80,13 @@ type DeleteOperationMsg struct {
 	BaseMessage
 
 	state processbar.ProcessState
+	entry undo.Entry
 }
 
-func NewDeleteOperationMsg(state processbar.ProcessState, reqID int) DeleteOperationMsg {
+func NewDeleteOperationMsg(state processbar.ProcessState, entry undo.Entry, reqID int) DeleteOperationMsg {
 	return DeleteOperationMsg{
 		state: state,
+		entry: entry,
 		BaseMessage: BaseMessage{
 			reqID: reqID,
 		},
@@ -84,6 +94,7 @@ func NewDeleteOperationMsg(state processbar.ProcessState, reqID int) DeleteOpera
 }
 
 func (msg DeleteOperationMsg) ApplyToModel(m *model) tea.Cmd {
+	m.undoHistory.End(msg.entry)
 	// Remove selection
 	m.getFocusedFilePanel().ResetSelected()
 	return nil
@@ -103,22 +114,93 @@ func (msg ProcessBarUpdateMsg) ApplyToModel(m *model) tea.Cmd {
 	return processCmdToTeaCmd(cmd)
 }
 
-type CompressOperationMsg struct {
+type RenameOperationMsg struct {
 	BaseMessage
 
-	state processbar.ProcessState
+	req   renameRequest
+	err   error
+	entry undo.Entry
 }
 
-func NewCompressOperationMsg(state processbar.ProcessState, reqID int) CompressOperationMsg {
-	return CompressOperationMsg{
-		state: state,
+func NewRenameOperationMsg(req renameRequest, err error, entry undo.Entry, reqID int) RenameOperationMsg {
+	return RenameOperationMsg{
+		req:   req,
+		err:   err,
+		entry: entry,
 		BaseMessage: BaseMessage{
 			reqID: reqID,
 		},
 	}
 }
 
-func (msg CompressOperationMsg) ApplyToModel(_ *model) tea.Cmd {
+func (msg RenameOperationMsg) ApplyToModel(m *model) tea.Cmd {
+	m.undoHistory.End(msg.entry)
+	m.fileModel.UpdateFilePanelsIfNeeded(true)
+	if errors.Is(msg.err, errCannotTrashReplaced) && !m.isInputOpen() {
+		// Nothing changed yet. Ask before the existing file is lost, but not
+		// while the next confirm key may be meant for something else.
+		m.overwriteRequest = msg.req
+		m.overwriteRequest.hasTrash = false
+		m.notifyModel = notify.New(true, common.SameRenameWarnTitle, common.RenameTrashFailedContent,
+			notify.OverwriteAction)
+	} else if msg.err != nil {
+		m.notifyModel = notify.New(true, "Cannot rename", msg.err.Error(), notify.NoAction)
+	}
+	return nil
+}
+
+type UndoOperationMsg struct {
+	BaseMessage
+
+	redo   bool
+	result undo.Result
+}
+
+func NewUndoOperationMsg(redo bool, result undo.Result, reqID int) UndoOperationMsg {
+	return UndoOperationMsg{
+		redo:   redo,
+		result: result,
+		BaseMessage: BaseMessage{
+			reqID: reqID,
+		},
+	}
+}
+
+func (msg UndoOperationMsg) ApplyToModel(m *model) tea.Cmd {
+	m.undoHistory.Finish(msg.redo, msg.result)
+	m.fileModel.UpdateFilePanelsIfNeeded(true)
+	for i := range m.fileModel.FilePanels {
+		m.fileModel.FilePanels[i].UnselectMissing()
+	}
+	if message := msg.result.Message(); message != "" {
+		title := "Cannot " + undoName(msg.redo)
+		if msg.result.Done > 0 {
+			title = "Could only " + undoName(msg.redo) + " a part"
+		}
+		m.notifyModel = notify.New(true, title, message, notify.NoAction)
+	}
+	return nil
+}
+
+type CompressOperationMsg struct {
+	BaseMessage
+
+	state processbar.ProcessState
+	entry undo.Entry
+}
+
+func NewCompressOperationMsg(state processbar.ProcessState, entry undo.Entry, reqID int) CompressOperationMsg {
+	return CompressOperationMsg{
+		state: state,
+		entry: entry,
+		BaseMessage: BaseMessage{
+			reqID: reqID,
+		},
+	}
+}
+
+func (msg CompressOperationMsg) ApplyToModel(m *model) tea.Cmd {
+	m.undoHistory.End(msg.entry)
 	return nil
 }
 
@@ -126,18 +208,21 @@ type ExtractOperationMsg struct {
 	BaseMessage
 
 	state processbar.ProcessState
+	entry undo.Entry
 }
 
-func NewExtractOperationMsg(state processbar.ProcessState, reqID int) ExtractOperationMsg {
+func NewExtractOperationMsg(state processbar.ProcessState, entry undo.Entry, reqID int) ExtractOperationMsg {
 	return ExtractOperationMsg{
 		state: state,
+		entry: entry,
 		BaseMessage: BaseMessage{
 			reqID: reqID,
 		},
 	}
 }
 
-func (msg ExtractOperationMsg) ApplyToModel(_ *model) tea.Cmd {
+func (msg ExtractOperationMsg) ApplyToModel(m *model) tea.Cmd {
+	m.undoHistory.End(msg.entry)
 	return nil
 }
 
@@ -182,7 +267,8 @@ func (msg MetadataMsg) ApplyToModel(m *model) tea.Cmd {
 type NotifyModalUpdateMsg struct {
 	BaseMessage
 
-	m notify.Model
+	m             notify.Model
+	endsOperation bool
 }
 
 func NewNotifyModalMsg(m notify.Model, reqID int) NotifyModalUpdateMsg {
@@ -194,7 +280,17 @@ func NewNotifyModalMsg(m notify.Model, reqID int) NotifyModalUpdateMsg {
 	}
 }
 
+// NewOperationRefusedMsg is for a file operation that ends before it changed anything.
+func NewOperationRefusedMsg(title string, err error, reqID int) NotifyModalUpdateMsg {
+	msg := NewNotifyModalMsg(notify.New(true, title, err.Error(), notify.NoAction), reqID)
+	msg.endsOperation = true
+	return msg
+}
+
 func (msg NotifyModalUpdateMsg) ApplyToModel(m *model) tea.Cmd {
+	if msg.endsOperation {
+		m.undoHistory.End(undo.Entry{})
+	}
 	m.notifyModel = msg.m
 	return nil
 }

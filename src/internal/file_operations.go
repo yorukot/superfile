@@ -45,12 +45,13 @@ func getDriveLetter(path string) string {
 }
 
 // moveElement moves a file or directory efficiently. If dst is taken, it uses a free name like "name(1).ext".
-func moveElement(src, dst string) error {
+// It returns the name it used.
+func moveElement(src, dst string) (string, error) {
 	dst, err := renameIfDuplicate(dst)
 	if err != nil {
-		return fmt.Errorf("failed to get a free destination name: %w", err)
+		return "", fmt.Errorf("failed to get a free destination name: %w", err)
 	}
-	return utils.MoveNoReplace(src, dst)
+	return dst, utils.MoveNoReplace(src, dst)
 }
 
 // is an equivalent of "cp -P" command
@@ -86,11 +87,13 @@ func copyFile(src, dst string, srcInfo os.FileInfo) error {
 	return nil
 }
 
-// pasteDir handles directory copying with progress tracking
-func pasteDir(src, dst string, p *processbar.Process, cut bool, processBarModel *processbar.Model) error {
+// pasteDir handles directory copying with progress tracking. It returns the name it used, also after a failure.
+func pasteDir(
+	src, dst string, p *processbar.Process, cut bool, processBarModel *processbar.Model,
+) (string, error) {
 	dst, err := renameIfDuplicate(dst)
 	if err != nil {
-		return err
+		return "", err
 	}
 
 	// Check if we can do a fast move within the same partition
@@ -99,7 +102,7 @@ func pasteDir(src, dst string, p *processbar.Process, cut bool, processBarModel 
 		// For cut operations on same partition, try fast rename first
 		err = os.Rename(src, dst)
 		if err == nil {
-			return nil
+			return dst, nil
 		}
 		// If rename fails, fall back to manual copy
 	}
@@ -118,18 +121,18 @@ func pasteDir(src, dst string, p *processbar.Process, cut bool, processBarModel 
 	})
 
 	if err != nil {
-		return err
+		return dst, err
 	}
 
 	// If this was a cut operation and we had to do a manual copy, remove the source
 	if cut && !sameDev {
 		err = os.RemoveAll(src)
 		if err != nil {
-			return fmt.Errorf("failed to remove source after move: %w", err)
+			return dst, fmt.Errorf("failed to remove source after move: %w", err)
 		}
 	}
 
-	return nil
+	return dst, nil
 }
 
 func actualPasteOperation(info os.FileInfo, path string, newPath string, cut bool, sameDev bool,

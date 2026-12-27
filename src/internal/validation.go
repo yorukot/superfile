@@ -428,3 +428,10 @@ func (m *model) IsOverlayModelOpen() bool {
 		m.sortModal.IsOpen() || m.firstUse || m.typingModal.open ||
 		m.notifyModel.IsOpen()
 }
+
+// isInputOpen tells if a dialog or a text input takes the keys.
+func (m *model) isInputOpen() bool {
+	return m.IsOverlayModelOpen() || m.spfError.IsOpen() || m.fileModel.Renaming ||
+		m.getFocusedFilePanel().SearchBar.Focused() ||
+		m.sidebarModel.IsRenaming() || m.sidebarModel.SearchBarFocused()
+}

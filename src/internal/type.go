@@ -7,6 +7,7 @@ import (
 
 	"github.com/yorukot/superfile/src/internal/ui/helpmenu"
 	"github.com/yorukot/superfile/src/internal/ui/spferror"
+	"github.com/yorukot/superfile/src/internal/undo"
 
 	"github.com/yorukot/superfile/src/internal/ui/clipboard"
 	"github.com/yorukot/superfile/src/internal/ui/sortmodel"
@@ -95,6 +96,11 @@ type model struct {
 	footerHeight int
 	fullWidth    int
 	fullHeight   int
+
+	undoHistory undo.History
+
+	// The rename that runs if the user confirms notify.OverwriteAction
+	overwriteRequest renameRequest
 
 	// whether usable trash directory exists or not
 	hasTrash bool

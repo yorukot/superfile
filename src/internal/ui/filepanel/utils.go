@@ -57,6 +57,15 @@ func (m *Model) SetUnSelected(location string) {
 	}
 }
 
+// UnselectMissing drops selected items that do not exist anymore
+func (m *Model) UnselectMissing() {
+	for location := range m.selected {
+		if _, err := os.Lstat(location); os.IsNotExist(err) {
+			delete(m.selected, location)
+		}
+	}
+}
+
 func (m *Model) ToggleSelected(location string) {
 	if m.CheckSelected(location) {
 		delete(m.selected, location)

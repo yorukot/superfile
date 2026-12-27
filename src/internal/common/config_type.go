@@ -151,6 +151,8 @@ type HotkeysType struct {
 	CutItems               []string `toml:"cut_items"`
 	DeleteItems            []string `toml:"delete_items"`
 	PermanentlyDeleteItems []string `toml:"permanently_delete_items"`
+	Undo                   []string `toml:"undo"`
+	Redo                   []string `toml:"redo"`
 
 	ExtractFile  []string `toml:"extract_file"  comment:"compress and extract"`
 	CompressFile []string `toml:"compress_file"`
