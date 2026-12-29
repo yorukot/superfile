@@ -38,16 +38,16 @@ importers:
         version: 1.6.0
       prettier:
         specifier: ^3.8.3
-        version: 3.10.1
+        version: 3.10.3
       prettier-plugin-astro:
         specifier: ^0.14.1
         version: 0.14.1
       prettier-plugin-organize-imports:
         specifier: ^4.3.0
-        version: 4.3.0(prettier@3.10.1)(typescript@5.8.3)
+        version: 4.3.0(prettier@3.10.3)(typescript@5.8.3)
       prettier-plugin-packagejson:
         specifier: ^3.0.2
-        version: 3.1.0(prettier@3.10.1)
+        version: 3.1.0(prettier@3.10.3)
 
 packages:
 
@@ -1680,8 +1680,8 @@ packages:
       prettier:
         optional: true
 
-  prettier@3.10.1:
-    resolution: {integrity: sha512-70vp3ZUYoPlFbF9uiTdXHUUCGEIp7d4+6p+8DYbkm2jP7x/3i/paXVF6dopSI3zd/CEitrZN1rc4i85xWmmXlg==}
+  prettier@3.10.3:
+    resolution: {integrity: sha512-BTnIlluKDaNehpeqxmLdnGWzqQymkp9A7bk0oPcKBeXaTGreVa0Kc/Wmu/T1baKNCbxvDPBVCaRP4ZGCfL16QA==}
     engines: {node: '>=14'}
     hasBin: true
 
@@ -3960,21 +3960,21 @@ snapshots:
   prettier-plugin-astro@0.14.1:
     dependencies:
       '@astrojs/compiler': 2.13.1
-      prettier: 3.10.1
+      prettier: 3.10.3
       sass-formatter: 0.7.9
 
-  prettier-plugin-organize-imports@4.3.0(prettier@3.10.1)(typescript@5.8.3):
+  prettier-plugin-organize-imports@4.3.0(prettier@3.10.3)(typescript@5.8.3):
     dependencies:
-      prettier: 3.10.1
+      prettier: 3.10.3
       typescript: 5.8.3
 
-  prettier-plugin-packagejson@3.1.0(prettier@3.10.1):
+  prettier-plugin-packagejson@3.1.0(prettier@3.10.3):
     dependencies:
       sort-package-json: 4.1.0
     optionalDependencies:
-      prettier: 3.10.1
+      prettier: 3.10.3
 
-  prettier@3.10.1: {}
+  prettier@3.10.3: {}
 
   prismjs@1.30.0: {}
 
