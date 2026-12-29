@@ -5,6 +5,7 @@ import (
 	"strconv"
 
 	"github.com/charmbracelet/x/ansi"
+
 	"github.com/yorukot/superfile/src/config/icon"
 	"github.com/yorukot/superfile/src/internal/common"
 	"github.com/yorukot/superfile/src/internal/ui"

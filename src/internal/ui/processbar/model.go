@@ -5,6 +5,7 @@ import (
 	"log/slog"
 
 	"github.com/charmbracelet/x/ansi"
+
 	"github.com/yorukot/superfile/src/internal/common"
 	"github.com/yorukot/superfile/src/internal/ui"
 )
