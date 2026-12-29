@@ -29,21 +29,8 @@ const (
 	ASCIIMax          = 0x7f // Maximum ASCII character value
 )
 
-// TODO: This has a bug. Remove its usage. Remove all custom truncation
-// And audit and evaluate any problem
-// The logic truncates to maxChars - len(tails) first, then checks if truncation occurred. This means:
-// - "Hello" with maxChars=5 gets truncated to 2 chars (5-3=2), producing "He..."
-// - "Hello" with maxChars=6 gets truncated to 3 chars (6-3=3), producing "Hel..."
-// Both cases are wrong - "Hello" fits within 5 and 6 characters, so it shouldn't be truncated at all.
-func TruncateText(text string, maxChars int, tails string) string {
-	truncatedText := ansi.Truncate(text, maxChars-len(tails), "")
-	if text != truncatedText {
-		return truncatedText + tails
-	}
-
-	return text
-}
-
+// TODO: Fix bugs "abcdef界界" with width 4 will return "界界" instead of "..."
+// "Hello world" with width 3 will return "rld" instead of "..."
 func TruncateTextBeginning(text string, maxChars int, tails string) string {
 	if ansi.StringWidth(text) <= maxChars {
 		return text
@@ -65,6 +52,8 @@ func TruncateTextBeginning(text string, maxChars int, tails string) string {
 	return string(truncatedRunes)
 }
 
+// TODO : Fix bugs
+// "Hello world" with width 2 will return "..."
 func TruncateMiddleText(text string, maxChars int, tails string) string {
 	// Slice by rune, not by byte: text[:n] indexes bytes, which splits
 	// multi-byte UTF-8 runes in half and emits invalid UTF-8. See

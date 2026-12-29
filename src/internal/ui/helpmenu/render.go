@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"strconv"
 
+	"github.com/charmbracelet/x/ansi"
+
 	"github.com/yorukot/superfile/src/config/icon"
 	"github.com/yorukot/superfile/src/internal/common"
 	"github.com/yorukot/superfile/src/internal/ui"
@@ -82,7 +84,7 @@ func (m *Model) getContent(r *rendering.Renderer, renderHotkeyLength int, valueL
 		}
 
 		hotkey := common.GetHelpMenuHotkeyString(m.filteredData[i].hotkey)
-		description := common.TruncateText(m.filteredData[i].description, valueLength, "...")
+		description := ansi.Truncate(m.filteredData[i].description, valueLength, "...")
 
 		cursor := "  "
 		if m.cursor == i {
