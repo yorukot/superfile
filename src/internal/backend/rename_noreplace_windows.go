@@ -1,6 +1,6 @@
 //go:build windows
 
-package internal
+package backend
 
 import (
 	"strings"
@@ -27,7 +27,8 @@ func extendedLengthPath(path string) (string, error) {
 	return `\\?\` + fullPath, nil
 }
 
-func renameNoReplace(src, dst string) error {
+// RenameNoReplace moves a path without overwriting an existing destination.
+func RenameNoReplace(src, dst string) error {
 	src, err := extendedLengthPath(src)
 	if err != nil {
 		return err

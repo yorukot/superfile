@@ -10,6 +10,7 @@ import (
 	"runtime"
 	"strings"
 
+	"github.com/yorukot/superfile/src/internal/backend"
 	"github.com/yorukot/superfile/src/internal/ui/processbar"
 	"github.com/yorukot/superfile/src/pkg/utils"
 )
@@ -55,7 +56,7 @@ func moveElement(src, dst string) error {
 
 	// If on the same partition, attempt to rename (which will use the same inode)
 	if sameDev {
-		if err = renameNoReplace(src, dst); err == nil {
+		if err = backend.RenameNoReplace(src, dst); err == nil {
 			return nil
 		}
 		if errors.Is(err, os.ErrExist) {
@@ -90,7 +91,7 @@ func copyElementNoReplace(src, dst string) (err error) {
 	if err = copyElement(src, stagedDestination); err != nil {
 		return fmt.Errorf("failed to stage copy: %w", err)
 	}
-	if err = renameNoReplace(stagedDestination, dst); err != nil {
+	if err = backend.RenameNoReplace(stagedDestination, dst); err != nil {
 		return fmt.Errorf("failed to publish staged copy: %w", err)
 	}
 	return nil

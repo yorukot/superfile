@@ -1,6 +1,6 @@
 //go:build windows
 
-package internal
+package backend
 
 import (
 	"os"
@@ -67,7 +67,7 @@ func TestRenameNoReplaceSupportsLongPaths(t *testing.T) {
 	if err := os.WriteFile(src, []byte("source"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := renameNoReplace(src, dst); err != nil {
+	if err := RenameNoReplace(src, dst); err != nil {
 		t.Fatal(err)
 	}
 
@@ -82,8 +82,8 @@ func TestRenameNoReplaceSupportsLongPaths(t *testing.T) {
 	if err := os.WriteFile(src, []byte("new source"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := renameNoReplace(src, dst); err == nil {
-		t.Fatal("renameNoReplace replaced an existing destination")
+	if err := RenameNoReplace(src, dst); err == nil {
+		t.Fatal("RenameNoReplace replaced an existing destination")
 	}
 	content, err = os.ReadFile(src)
 	if err != nil {
