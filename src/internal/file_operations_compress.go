@@ -135,23 +135,22 @@ func zipSources(sources []string, totalFiles int, target string, processBar comp
 	// central directory, so until it and the file close have returned the archive
 	// on disk is not a valid zip. Reporting success first lets a caller that reacts
 	// to the completion update open a half-written archive.
-	var resultErr error
+	resultErr := walkErr
 	if err := writer.Close(); err != nil {
 		slog.Error("Error closing zip writer", "error", err)
 		p.State = processbar.Failed
-		p.ErrorMsg = err.Error()
-		resultErr = err
+		if resultErr == nil {
+			p.ErrorMsg = err.Error()
+			resultErr = err
+		}
 	}
 	if err := f.Close(); err != nil {
 		slog.Error("Error closing zip file", "error", err)
 		p.State = processbar.Failed
-		p.ErrorMsg = err.Error()
 		if resultErr == nil {
+			p.ErrorMsg = err.Error()
 			resultErr = err
 		}
-	}
-	if resultErr == nil {
-		resultErr = walkErr
 	}
 	if resultErr != nil {
 		// A failed compression leaves a partial archive; remove it after both closes
