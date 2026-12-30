@@ -420,8 +420,8 @@ func (m *model) getExtractFileCmd() tea.Cmd {
 
 	item := panel.GetFocusedItem().Location
 
-	ext := strings.ToLower(filepath.Ext(item))
-	if !common.IsExtensionExtractable(ext) {
+	if !common.IsFileExtractable(item) {
+		ext := strings.ToLower(filepath.Ext(item))
 		slog.Error("Error unexpected file", "extension type", ext, "item", item, "error", errors.ErrUnsupported)
 		return nil
 	}
