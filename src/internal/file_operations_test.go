@@ -49,7 +49,7 @@ func TestMoveElementDoesNotReplaceConcurrentDestination(t *testing.T) {
 
 	require.NotEmpty(t, succeeded.source)
 	require.NotEmpty(t, rejected.source)
-	assert.ErrorIs(t, rejected.err, os.ErrExist)
+	require.ErrorIs(t, rejected.err, os.ErrExist)
 	_, err := os.Stat(succeeded.source)
 	assert.True(t, os.IsNotExist(err))
 	assert.FileExists(t, rejected.source)
