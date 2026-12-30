@@ -18,6 +18,24 @@ import (
 	"github.com/yorukot/superfile/src/internal/ui/processbar"
 )
 
+func TestGetExtractFileCmd(t *testing.T) {
+	dir := t.TempDir()
+	names := []string{
+		"archive.tar.bz2", "data.bz2", "archive.tar.xz",
+		"archive.tar.zst", "archive.TGZ", "archive.7z.001",
+	}
+	for _, name := range names {
+		utils.SetupFiles(t, filepath.Join(dir, name))
+	}
+	m := defaultTestModel(dir)
+	for _, name := range names {
+		t.Run(name, func(t *testing.T) {
+			setFilePanelSelectedItemByLocation(t, m.getFocusedFilePanel(), filepath.Join(dir, name))
+			require.NotNil(t, m.getExtractFileCmd())
+		})
+	}
+}
+
 func TestCopyPath(t *testing.T) {
 	curTestDir := t.TempDir()
 	dir1 := filepath.Join(curTestDir, "dir1")

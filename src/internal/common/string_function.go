@@ -15,6 +15,7 @@ import (
 
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
+	"golift.io/xtractr"
 
 	"github.com/yorukot/superfile/src/pkg/utils"
 )
@@ -212,22 +213,10 @@ func IsBufferPrintable(buffer []byte, atEOF bool) bool {
 	return true
 }
 
-// IsExtensionExtractable checks if a string is a valid compressed archive file extension.
-func IsExtensionExtractable(ext string) bool {
-	// Extensions based on the types that package: `xtractr` `ExtractFile` function handles.
-	validExtensions := map[string]struct{}{
-		".zip":     {},
-		".bz":      {},
-		".gz":      {},
-		".iso":     {},
-		".rar":     {},
-		".7z":      {},
-		".tar":     {},
-		".tar.gz":  {},
-		".tar.bz2": {},
-	}
-	_, exists := validExtensions[strings.ToLower(ext)]
-	return exists
+// IsFileExtractable checks the full name so xtractr can match compound extensions.
+func IsFileExtractable(path string) bool {
+	// Keep accepting the legacy .bz suffix, which xtractr doesn't list.
+	return xtractr.IsArchiveFile(path) || strings.EqualFold(filepath.Ext(path), ".bz")
 }
 
 // Check file is text file or not

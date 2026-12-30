@@ -235,11 +235,15 @@ func TestIsTextFile(t *testing.T) {
 	})
 }
 
-func TestIsExtensionExtractable(t *testing.T) {
+func TestIsFileExtractable(t *testing.T) {
 	inputs := []struct {
-		ext      string
+		name     string
 		expected bool
 	}{
+		{"archive.tar.bz2", true},
+		{"archive.7z.001", true},
+		{"archive.001", false},
+		{"archive.tar.bz2.txt", false},
 		{".zip", true},
 		{".rar", true},
 		{".7z", true},
@@ -257,11 +261,8 @@ func TestIsExtensionExtractable(t *testing.T) {
 	}
 
 	for _, tt := range inputs {
-		t.Run(tt.ext, func(t *testing.T) {
-			result := IsExtensionExtractable(tt.ext)
-			if result != tt.expected {
-				t.Errorf("IsExensionExtractable (%q) = %v; want %v", tt.ext, result, tt.expected)
-			}
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.expected, IsFileExtractable(tt.name))
 		})
 	}
 }
