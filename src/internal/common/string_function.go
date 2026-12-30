@@ -215,8 +215,15 @@ func IsBufferPrintable(buffer []byte, atEOF bool) bool {
 
 // IsFileExtractable checks the full name so xtractr can match compound extensions.
 func IsFileExtractable(path string) bool {
-	// Keep accepting the legacy .bz suffix, which xtractr doesn't list.
-	return xtractr.IsArchiveFile(path) || strings.EqualFold(filepath.Ext(path), ".bz")
+	switch strings.ToLower(filepath.Ext(path)) {
+	case ".bz":
+		// Keep accepting the legacy suffix, which xtractr doesn't list.
+		return true
+	case ".lz", ".lzip", ".tlz":
+		// xtractr v0.9.0 passes LZIP containers to an LZMA reader.
+		return false
+	}
+	return xtractr.IsArchiveFile(path)
 }
 
 // Check file is text file or not
