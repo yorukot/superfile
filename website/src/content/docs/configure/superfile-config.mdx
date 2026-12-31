@@ -194,6 +194,14 @@ Controls whether the shell prompt closes automatically after a command succeeds.
 
 `false` => Keep the shell open after successful command execution
 
+- ###### osc52_clipboard
+
+Controls whether copying a path or the present working directory also goes through your terminal, using the OSC 52 escape sequence. Your terminal must support OSC 52.
+
+`true` => Always copy through the terminal too. Use this where superfile can't detect the SSH session, for example in `docker exec` on a remote host.
+
+`false` => Copy through the terminal only in a detected SSH session
+
 - ###### debug
 
 Whether to enable debug mode. (if `true`, more verbose logs are written in log file).

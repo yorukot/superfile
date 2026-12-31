@@ -1,6 +1,7 @@
 package internal
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -567,15 +568,12 @@ func (m *model) openDirectoryWithEditor() tea.Cmd {
 
 // Copy file path
 // TODO: This is also an IO operations, do it via tea.Cmd
-func (m *model) copyPath() {
+func (m *model) copyPath() tea.Cmd {
 	pathText := m.copyPathText()
 	if pathText == "" {
-		return
+		return nil
 	}
-
-	if err := m.writeClipboard(pathText); err != nil {
-		slog.Error("Error while copy path", "error", err)
-	}
+	return m.copyToClipboard(pathText, "Error while copy path")
 }
 
 // copyPathText returns the path text to copy, containing all selected paths or the focused path.
@@ -590,11 +588,77 @@ func (m *model) copyPathText() string {
 }
 
 // TODO: This is also an IO operations, do it via tea.Cmd
-func (m *model) copyPWD() {
+func (m *model) copyPWD() tea.Cmd {
 	panel := m.getFocusedFilePanel()
-	if err := m.writeClipboard(panel.Location); err != nil {
-		slog.Error("Error while copy present working directory", "error", err)
+	return m.copyToClipboard(panel.Location, "Error while copy present working directory")
+}
+
+func (m *model) copyToClipboard(text string, errMsg string) tea.Cmd {
+	if m.osc52Clipboard {
+		// The clipboard tools can still work over ssh -X, so they run too. They have their
+		// own queue so a slow or hung tool can't hold back OSC 52.
+		return tea.Batch(
+			m.osc52Queue.push(text, osc52CopyCmd),
+			m.clipboardToolQueue.push(text, m.clipboardToolCopyCmd),
+		)
 	}
+	if err := m.writeClipboard(text); err != nil {
+		slog.Error(errMsg, "error", err)
+	}
+	return nil
+}
+
+// copyQueue runs one clipboard write at a time, so that an older copy can't overwrite a newer one.
+// Only the latest of the copies made during a write is kept. It is only used from Update().
+type copyQueue struct {
+	busy    bool
+	pending *string
+}
+
+func (q *copyQueue) push(text string, write func(string) tea.Cmd) tea.Cmd {
+	if q.busy {
+		q.pending = &text
+		return nil
+	}
+	q.busy = true
+	return write(text)
+}
+
+// done is called when a write finishes, and starts the pending one if there is any.
+func (q *copyQueue) done(write func(string) tea.Cmd) tea.Cmd {
+	q.busy = false
+	if q.pending == nil {
+		return nil
+	}
+	text := *q.pending
+	q.pending = nil
+	return q.push(text, write)
+}
+
+func osc52CopyCmd(text string) tea.Cmd {
+	return tea.Sequence(tea.SetClipboard(text), func() tea.Msg {
+		return osc52CopyDoneMsg{}
+	})
+}
+
+func (m *model) clipboardToolCopyCmd(text string) tea.Cmd {
+	return func() tea.Msg {
+		if err := m.writeClipboard(text); err != nil {
+			level := slog.LevelError
+			if inSSHSession() {
+				// Expected, there is often no clipboard tool or display on the remote host
+				level = slog.LevelDebug
+			}
+			slog.Log(context.Background(), level, "Clipboard tool failed, text was still sent via OSC 52", "error", err)
+		}
+		return clipboardToolCopyDoneMsg{}
+	}
+}
+
+// Over SSH, the clipboard tools on this host write to the remote clipboard (or are missing),
+// so copies also go to the local terminal's clipboard via OSC 52.
+func inSSHSession() bool {
+	return os.Getenv("SSH_TTY") != "" || os.Getenv("SSH_CONNECTION") != ""
 }
 
 func (m *model) writeClipboard(text string) error {

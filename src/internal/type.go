@@ -57,7 +57,13 @@ type model struct {
 	processBarModel processbar.Model
 	clipboard       clipboard.Model
 	clipboardWriter func(string) error
-	focusPanel      focusPanelType
+	osc52Clipboard  bool // also copy through the terminal (OSC 52), for SSH sessions
+
+	// Used only when osc52Clipboard is set
+	osc52Queue         copyQueue
+	clipboardToolQueue copyQueue
+
+	focusPanel focusPanelType
 
 	// Modals
 	notifyModel     notify.Model
