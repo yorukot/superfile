@@ -69,6 +69,9 @@ func renameIfDuplicate(destination string) (string, error) {
 	dir := filepath.Dir(destination)
 	base := filepath.Base(destination)
 	ext := filepath.Ext(base)
+	if ext == base {
+		ext = ""
+	}
 	name := base[:len(base)-len(ext)]
 
 	// Extract base name without existing suffix
