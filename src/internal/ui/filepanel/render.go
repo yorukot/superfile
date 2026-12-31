@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/charmbracelet/x/ansi"
+
 	"github.com/yorukot/superfile/src/config/icon"
 	"github.com/yorukot/superfile/src/internal/common"
 	"github.com/yorukot/superfile/src/internal/ui"
@@ -78,7 +80,7 @@ func (m *Model) renderColumnHeaders(r *rendering.Renderer) {
 }
 
 func (m *Model) renderFileEntries(r *rendering.Renderer) {
-	if m.Empty() {
+	if m.Empty() && m.hiddenCount == 0 {
 		r.AddLines(common.FilePanelNoneText)
 		return
 	}
@@ -96,6 +98,31 @@ func (m *Model) renderFileEntries(r *rendering.Renderer) {
 		}
 		r.AddLines(builder.String())
 	}
+
+	if m.hiddenCount > 0 {
+		r.AddLines(common.FilePanelStyle.Render(m.hiddenFileHint()))
+	}
+}
+
+func (m *Model) hiddenFileHint() string {
+	label := "hidden files"
+	if m.hiddenCount == 1 {
+		label = "hidden file"
+	}
+	text := fmt.Sprintf(" +%d %s", m.hiddenCount, label)
+	if m.SearchBar.Focused() {
+		return text
+	}
+	for _, key := range common.Hotkeys.ToggleDotFile {
+		if key == "" {
+			continue
+		}
+		hint := text + " (press " + common.GetHelpMenuHotkeyString([]string{key}) + " to show)"
+		if ansi.StringWidth(hint) <= m.GetContentWidth() {
+			return hint
+		}
+	}
+	return text
 }
 
 func (m *Model) getSortInfo() (string, string) {
