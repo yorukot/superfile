@@ -78,8 +78,8 @@ schema = 3
     hash = 'sha256-1r9yJFWHGBJnT0SZEgrXqNdh8ggzCX6Us/Ui5n53hGI='
 
   [mod.'github.com/charmbracelet/x/ansi']
-    version = 'v0.11.10'
-    hash = 'sha256-4aoB3vRIZuPc54aXAK+1VRhM1+tkLFlmXl7wEBHyQUw='
+    version = 'v0.12.4'
+    hash = 'sha256-QOqKNBLdOfssdtGFPLC19NSPaBltZCWuiqB+/+WziCs='
 
   [mod.'github.com/charmbracelet/x/term']
     version = 'v0.2.2'
@@ -154,8 +154,8 @@ schema = 3
     hash = 'sha256-dD6ArCHGnpo84RBy6SI2kUjMqHS4IZU+K+DgAgmRakY='
 
   [mod.'github.com/lucasb-eyer/go-colorful']
-    version = 'v1.4.1'
-    hash = 'sha256-nY4QB5g4wsf/BNjtNBxzAbgE40kHDhYYYQMAQUHic60='
+    version = 'v1.5.0'
+    hash = 'sha256-WWJKewkwjNwgsyUwRTVftRA1pQlmwGONb4ZE5shGbTc='
 
   [mod.'github.com/mattn/go-colorable']
     version = 'v0.1.14'
@@ -166,8 +166,8 @@ schema = 3
     hash = 'sha256-qhw9hWtU5wnyFyuMbKx+7RB8ckQaFQ8D+8GKPkN3HHQ='
 
   [mod.'github.com/mattn/go-runewidth']
-    version = 'v0.0.30'
-    hash = 'sha256-2idyB8BVjqiwBOmBteKMTM9uBfr96g29k8hqJWjlndE='
+    version = 'v0.0.34'
+    hash = 'sha256-A1b6o49VivdDx0lWRfhwngzihPj36Sn1Wa8lbkgb9c0='
 
   [mod.'github.com/mewkiz/flac']
     version = 'v1.0.14'
