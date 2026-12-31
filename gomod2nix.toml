@@ -41,6 +41,10 @@ schema = 3
     version = 'v1.10.0'
     hash = 'sha256-ed+Jhji3usyMROzjw7Xq++khLz3mDrlgfn+vrBXWZgg='
 
+  [mod.'github.com/bits-and-blooms/bitset']
+    version = 'v1.24.6'
+    hash = 'sha256-vPU+jwiJvT7b+bmuZ3r9+Mfx0cMUXIVvsDq2ugFIWEg='
+
   [mod.'github.com/bodgit/plumbing']
     version = 'v1.3.0'
     hash = 'sha256-nmLdJAB2sWpwHb2lFrYTcMR4yusMM1U629Pm2K9hfm0='
