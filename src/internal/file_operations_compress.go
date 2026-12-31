@@ -13,8 +13,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/yorukot/superfile/src/internal/ui/notify"
 	"github.com/yorukot/superfile/src/internal/ui/processbar"
+	"github.com/yorukot/superfile/src/internal/undo"
 )
 
 func validateCompressOperation(sources []string) (int, error) {
@@ -62,24 +62,26 @@ func (m *model) getCompressSelectedFilesCmd() tea.Cmd {
 
 	reqID := m.nextIoReqCnt()
 
+	m.undoHistory.Begin()
 	return func() tea.Msg {
 		zipName, err := getZipArchiveName(filepath.Base(firstFile))
 		if err != nil {
 			slog.Error("Error in getZipArchiveName", "error", err)
-			return NewNotifyModalMsg(notify.New(true, "Invalid zip target name", err.Error(), notify.NoAction),
-				reqID)
+			return NewOperationRefusedMsg("Invalid zip target name", err, reqID)
 		}
 		zipPath := filepath.Join(panel.Location, zipName)
 		totalFiles, err := validateCompressOperation(filesToCompress)
 		if err != nil {
-			return NewNotifyModalMsg(notify.New(true, "Invalid file/dir to compress", err.Error(), notify.NoAction),
-				reqID)
+			return NewOperationRefusedMsg("Invalid file/dir to compress", err, reqID)
 		}
 		if err := zipSources(filesToCompress, totalFiles, zipPath, &m.processBarModel); err != nil {
 			slog.Error("Error in zipping files", "error", err)
-			return NewCompressOperationMsg(processbar.Failed, reqID)
+			return NewCompressOperationMsg(processbar.Failed, undo.Entry{}, reqID)
 		}
-		return NewCompressOperationMsg(processbar.Successful, reqID)
+		// zipSources returns no error if it created the archive, even an incomplete one
+		var entry undo.Entry
+		entry.Created(zipPath)
+		return NewCompressOperationMsg(processbar.Successful, entry, reqID)
 	}
 }
 

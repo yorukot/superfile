@@ -44,80 +44,14 @@ func getDriveLetter(path string) string {
 	return strings.ToUpper(string(path[0]))
 }
 
-// moveElement moves a file or directory efficiently
-func moveElement(src, dst string) error {
-	// Check if source and destination are on the same partition
-	sameDev, err := isSamePartition(src, dst)
+// moveElement moves a file or directory efficiently. If dst is taken, it uses a free name like "name(1).ext".
+// It returns the name it used.
+func moveElement(src, dst string) (string, error) {
+	dst, err := renameIfDuplicate(dst)
 	if err != nil {
-		return fmt.Errorf("failed to check partitions: %w", err)
+		return "", fmt.Errorf("failed to get a free destination name: %w", err)
 	}
-
-	// If on the same partition, attempt to rename (which will use the same inode)
-	if sameDev {
-		if err = os.Rename(src, dst); err == nil {
-			return nil
-		}
-		// If rename fails, fall back to copy+delete
-	}
-
-	// If on different partitions or rename failed, fall back to copy+delete
-	err = copyElement(src, dst)
-	if err != nil {
-		return fmt.Errorf("failed to copy: %w", err)
-	}
-
-	err = os.RemoveAll(src)
-	if err != nil {
-		return fmt.Errorf("failed to remove source after copy: %w", err)
-	}
-
-	return nil
-}
-
-// copyElement handles copying of both files and directories
-func copyElement(src, dst string) error {
-	srcInfo, err := os.Stat(src)
-	if err != nil {
-		return fmt.Errorf("failed to stat source: %w", err)
-	}
-
-	if srcInfo.IsDir() {
-		return copyDir(src, dst, srcInfo)
-	}
-	return copyFile(src, dst, srcInfo)
-}
-
-// copyDir recursively copies a directory
-func copyDir(src, dst string, srcInfo os.FileInfo) error {
-	err := os.MkdirAll(dst, srcInfo.Mode())
-	if err != nil {
-		return fmt.Errorf("failed to create destination directory: %w", err)
-	}
-
-	entries, err := os.ReadDir(src)
-	if err != nil {
-		return fmt.Errorf("failed to read source directory: %w", err)
-	}
-
-	for _, entry := range entries {
-		srcPath := filepath.Join(src, entry.Name())
-		dstPath := filepath.Join(dst, entry.Name())
-
-		entryInfo, err := entry.Info()
-		if err != nil {
-			return fmt.Errorf("failed to get entry info: %w", err)
-		}
-
-		if entryInfo.IsDir() {
-			err = copyDir(srcPath, dstPath, entryInfo)
-		} else {
-			err = copyFile(srcPath, dstPath, entryInfo)
-		}
-		if err != nil {
-			return err
-		}
-	}
-	return nil
+	return dst, utils.MoveNoReplace(src, dst)
 }
 
 // is an equivalent of "cp -P" command
@@ -153,11 +87,13 @@ func copyFile(src, dst string, srcInfo os.FileInfo) error {
 	return nil
 }
 
-// pasteDir handles directory copying with progress tracking
-func pasteDir(src, dst string, p *processbar.Process, cut bool, processBarModel *processbar.Model) error {
+// pasteDir handles directory copying with progress tracking. It returns the name it used, also after a failure.
+func pasteDir(
+	src, dst string, p *processbar.Process, cut bool, processBarModel *processbar.Model,
+) (string, error) {
 	dst, err := renameIfDuplicate(dst)
 	if err != nil {
-		return err
+		return "", err
 	}
 
 	// Check if we can do a fast move within the same partition
@@ -166,7 +102,7 @@ func pasteDir(src, dst string, p *processbar.Process, cut bool, processBarModel 
 		// For cut operations on same partition, try fast rename first
 		err = os.Rename(src, dst)
 		if err == nil {
-			return nil
+			return dst, nil
 		}
 		// If rename fails, fall back to manual copy
 	}
@@ -185,18 +121,18 @@ func pasteDir(src, dst string, p *processbar.Process, cut bool, processBarModel 
 	})
 
 	if err != nil {
-		return err
+		return dst, err
 	}
 
 	// If this was a cut operation and we had to do a manual copy, remove the source
 	if cut && !sameDev {
 		err = os.RemoveAll(src)
 		if err != nil {
-			return fmt.Errorf("failed to remove source after move: %w", err)
+			return dst, fmt.Errorf("failed to remove source after move: %w", err)
 		}
 	}
 
-	return nil
+	return dst, nil
 }
 
 func actualPasteOperation(info os.FileInfo, path string, newPath string, cut bool, sameDev bool,

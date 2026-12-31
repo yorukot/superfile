@@ -222,6 +222,8 @@ func (m *model) filePanelSelectModeKey(msg string) tea.Cmd {
 		m.copyPath()
 	case slices.Contains(common.Hotkeys.FilePanelSelectAllItem, msg):
 		panel.SelectAllItem()
+	default:
+		return m.undoKey(msg)
 	}
 	return nil
 }
@@ -250,6 +252,19 @@ func (m *model) filePanelNormalModeKey(msg string) tea.Cmd {
 		m.copyPWD()
 	case slices.Contains(common.Hotkeys.CalculateDirSize, msg):
 		return m.getCalculateDirSizeCmd()
+	default:
+		return m.undoKey(msg)
+	}
+	return nil
+}
+
+// undoKey comes after all other keys, so that a key keeps its meaning in hotkey files older than undo.
+func (m *model) undoKey(msg string) tea.Cmd {
+	switch {
+	case slices.Contains(common.Hotkeys.Undo, msg):
+		return m.getUndoCmd(false)
+	case slices.Contains(common.Hotkeys.Redo, msg):
+		return m.getUndoCmd(true)
 	}
 	return nil
 }
@@ -287,7 +302,7 @@ func (m *model) handleNotifyModelCancel(action notify.ConfirmActionType) tea.Cmd
 		m.cancelRename()
 	case notify.QuitAction:
 		m.modelQuitState = notQuitting
-	case notify.DeleteAction, notify.NoAction, notify.PermanentDeleteAction:
+	case notify.DeleteAction, notify.NoAction, notify.PermanentDeleteAction, notify.OverwriteAction:
 		// Do nothing
 	default:
 		slog.Error("Unknown type of action", "action", action)
@@ -302,7 +317,9 @@ func (m *model) handleNotifyModelConfirm(action notify.ConfirmActionType) tea.Cm
 	case notify.PermanentDeleteAction:
 		return m.getDeleteCmd(true)
 	case notify.RenameAction:
-		m.confirmRename()
+		return m.confirmRename(true)
+	case notify.OverwriteAction:
+		return m.getRenameCmd(m.overwriteRequest)
 	case notify.QuitAction:
 		m.modelQuitState = quitConfirmationReceived
 	case notify.NoAction:
@@ -360,7 +377,7 @@ func (m *model) renamingKey(msg string) tea.Cmd {
 		if m.IsRenamingConflicting() {
 			return m.warnModalForRenaming()
 		}
-		m.confirmRename()
+		return m.confirmRename(false)
 	}
 
 	return nil

@@ -50,6 +50,8 @@ cut_items = ['ctrl+x', '']
 delete_items = ['ctrl+d', 'delete', '']
 paste_items = ['ctrl+v', 'ctrl+w', '']
 permanently_delete_items = ['D', '']
+redo = ['ctrl+y', '']
+undo = ['ctrl+z', '']
 
 #-- Archive Manipulation
 compress_file = ['ctrl+a', '']

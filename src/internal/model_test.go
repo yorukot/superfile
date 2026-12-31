@@ -25,6 +25,7 @@ import (
 	"github.com/yorukot/superfile/src/internal/ui/sortmodel"
 	"github.com/yorukot/superfile/src/internal/ui/spferror"
 	zoxideui "github.com/yorukot/superfile/src/internal/ui/zoxide"
+	"github.com/yorukot/superfile/src/internal/undo"
 )
 
 /*
@@ -411,7 +412,9 @@ func prepareLockUnlockTest(t *testing.T) *model {
 	processor := func(items []string) (processbar.Process, []string) {
 		return processbar.NewProcess("1", "test", processbar.OpCopy, 10), []string{}
 	}
-	finalizer := func(state processbar.ProcessState, reqId int) tea.Msg { return NewPasteOperationMsg(state, reqId) }
+	finalizer := func(state processbar.ProcessState, reqId int) tea.Msg {
+		return NewPasteOperationMsg(state, undo.Entry{}, reqId)
+	}
 	m.spfError = spferror.New(true,
 		"error",
 		"ERROR TEST", spferror.NewFileListError([]string{file1}, processor, finalizer))

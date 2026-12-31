@@ -142,3 +142,24 @@ func TestMoveRejectsTrashSymlink(t *testing.T) {
 	require.Error(t, err)
 	assert.FileExists(t, src)
 }
+
+func TestRestore(t *testing.T) {
+	dataHome := t.TempDir()
+	t.Setenv("XDG_DATA_HOME", dataHome)
+	src := filepath.Join(t.TempDir(), "file.txt")
+	require.NoError(t, os.WriteFile(src, []byte("content"), 0o644))
+	result, err := Move(src)
+	require.NoError(t, err)
+	info := filepath.Join(dataHome, "Trash", "info", "file.txt"+trashInfoSuffix)
+	require.FileExists(t, info)
+
+	require.NoError(t, os.WriteFile(src, []byte("newer"), 0o644))
+	require.ErrorIs(t, Restore(result.TrashedPath, src), os.ErrExist)
+	assert.FileExists(t, result.TrashedPath)
+	assert.FileExists(t, info)
+
+	require.NoError(t, os.Remove(src))
+	require.NoError(t, Restore(result.TrashedPath, src))
+	assert.FileExists(t, src)
+	assert.NoFileExists(t, info)
+}

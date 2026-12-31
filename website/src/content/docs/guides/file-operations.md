@@ -14,21 +14,15 @@ Press `ctrl+n` and type a name. End it with `/` (`\` on Windows) to create a fol
 
 If the name is taken, superfile creates `name(1).ext` instead.
 
-Press `ctrl+r` to rename. If the new name is taken, superfile warns you; press `enter` to overwrite the existing item.
+Press `ctrl+r` to rename. If the new name is taken, superfile warns you; press `enter` to replace the existing file. The replaced file goes to the trash. If that is not possible, superfile warns you that the file will be overwritten.
 
 ## Copy, cut and paste
 
 `ctrl+c` and `ctrl+x` put items on superfile's own clipboard, shown in the clipboard panel. `ctrl+v` pastes them into the current folder.
 
-- Pasting a copy never overwrites. A name clash makes `name(1).ext`.
+- Pasting never overwrites. A name clash makes `name(1).ext`.
 - After a copy, the clipboard keeps its items, so you can paste again. After a cut, it is emptied.
 - Symlinks are copied as links.
-
-:::caution
-
-A cut doesn't rename on a name clash. A moved file replaces the existing file, and a moved folder is merged into the existing folder.
-
-:::
 
 ## Delete
 
@@ -44,7 +38,7 @@ On Linux, the home trash is `$XDG_DATA_HOME/Trash` (usually `~/.local/share/Tras
 
 When no trash is available, superfile deletes permanently, and the confirmation says "completely delete". This happens inside a trash folder, on a drive superfile can't write to, and on systems other than the three above.
 
-superfile can't restore items from the trash.
+superfile restores items from the trash only with [undo](#undo-and-redo).
 
 ## Compress and extract
 
@@ -55,6 +49,17 @@ superfile can't restore items from the trash.
 | Can extract                                                    | Can't extract yet                 |
 | -------------------------------------------------------------- | --------------------------------- |
 | `.zip`, `.tar`, `.gz`, `.tar.gz`, `.bz`, `.7z`, `.rar`, `.iso` | `.tar.bz2`, `.tgz`, `.xz`, `.zst` |
+
+## Undo and redo
+
+`ctrl+z` undoes the last file operation, and `ctrl+y` redoes it: create, rename, copy, cut, delete, compress and extract. The history ends when you quit superfile.
+
+- Undo never overwrites an item and never deletes one permanently. Undoing a copy, a new item, an archive or an extraction moves it to the trash.
+- If something is in the way, or an item was changed or replaced since, superfile tells you and leaves it alone. Press the key again to try once more. This second try also moves changed items.
+- A permanent delete can't be undone. superfile says so before it goes on to older operations.
+- On Windows, superfile can't restore items from the Recycle Bin. Restore them there.
+- While a file operation is running, superfile refuses to undo or redo and tells you.
+- Shell commands aren't part of the history.
 
 ## Copy paths
 

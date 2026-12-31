@@ -59,8 +59,9 @@ func checkFileNameValidity(name string) error {
 	}
 }
 
+// renameIfDuplicate uses os.Lstat, so that a dangling symlink counts as taken.
 func renameIfDuplicate(destination string) (string, error) {
-	if _, err := os.Stat(destination); os.IsNotExist(err) {
+	if _, err := os.Lstat(destination); os.IsNotExist(err) {
 		return destination, nil
 	} else if err != nil {
 		return "", err
@@ -85,7 +86,7 @@ func renameIfDuplicate(destination string) (string, error) {
 	for i := counter; i < 10_000; i++ {
 		newName := fmt.Sprintf("%s(%d)%s", name, i, ext)
 		newPath := filepath.Join(dir, newName)
-		if _, err := os.Stat(newPath); os.IsNotExist(err) {
+		if _, err := os.Lstat(newPath); os.IsNotExist(err) {
 			return newPath, nil
 		}
 	}

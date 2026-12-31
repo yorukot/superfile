@@ -1,6 +1,7 @@
 package internal
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -16,6 +17,7 @@ import (
 
 	"github.com/yorukot/superfile/src/internal/common"
 	"github.com/yorukot/superfile/src/internal/ui/processbar"
+	"github.com/yorukot/superfile/src/internal/undo"
 )
 
 func TestCopyPath(t *testing.T) {
@@ -435,6 +437,69 @@ func TestPasteItem(t *testing.T) {
 	})
 }
 
+func TestFormatFileErrorNamesOperation(t *testing.T) {
+	dir := t.TempDir()
+	err := utils.MoveNoReplace(filepath.Join(dir, "missing"), filepath.Join(dir, "new"))
+	require.Error(t, err)
+	assert.Contains(t, formatFileError(processbar.OpCut, "missing", err), "Moving missing")
+	assert.Contains(t, formatFileError(processbar.OpDelete, "missing", err), "Deleting missing")
+
+	linkErr := &os.LinkError{Op: "symlink", Old: "target", New: "tmp/link", Err: os.ErrPermission}
+	assert.Equal(t, "Moving src: \n"+os.ErrPermission.Error(), formatFileError(processbar.OpCut, "src", linkErr))
+	assert.Equal(t, "Moving src: \nremove tmp yourself: "+os.ErrPermission.Error(),
+		formatFileError(processbar.OpCut, "src", fmt.Errorf("remove tmp yourself: %w", linkErr)))
+}
+
+func TestMoveElementKeepsExisting(t *testing.T) {
+	t.Run("File", func(t *testing.T) {
+		dir := t.TempDir()
+		src, dst := filepath.Join(dir, "a", "test.txt"), filepath.Join(dir, "b", "test.txt")
+		utils.SetupDirectories(t, filepath.Dir(src), filepath.Dir(dst))
+		utils.SetupFilesWithData(t, []byte("A"), src)
+		utils.SetupFilesWithData(t, []byte("B"), dst)
+
+		moved, err := moveElement(src, dst)
+		require.NoError(t, err)
+		assert.NoFileExists(t, src)
+		requireContent(t, dst, "B")
+		assert.Equal(t, filepath.Join(dir, "b", "test(1).txt"), moved)
+		requireContent(t, moved, "A")
+	})
+
+	t.Run("Directory is not merged", func(t *testing.T) {
+		dir := t.TempDir()
+		src, dst := filepath.Join(dir, "a", "data"), filepath.Join(dir, "b", "data")
+		utils.SetupDirectories(t, src, dst)
+		utils.SetupFilesWithData(t, []byte("A"), filepath.Join(src, "test.txt"))
+		utils.SetupFilesWithData(t, []byte("B"), filepath.Join(dst, "test.txt"))
+
+		moved, err := moveElement(src, dst)
+		require.NoError(t, err)
+		assert.NoDirExists(t, src)
+		requireContent(t, filepath.Join(dst, "test.txt"), "B")
+		assert.Equal(t, filepath.Join(dir, "b", "data(1)"), moved)
+		requireContent(t, filepath.Join(moved, "test.txt"), "A")
+	})
+
+	t.Run("Dangling symlink", func(t *testing.T) {
+		dir := t.TempDir()
+		src, dst := filepath.Join(dir, "a", "test.txt"), filepath.Join(dir, "b", "test.txt")
+		utils.SetupDirectories(t, filepath.Dir(src), filepath.Dir(dst))
+		utils.SetupFilesWithData(t, []byte("A"), src)
+		if err := os.Symlink("missing", dst); err != nil {
+			t.Skipf("symlinks unavailable: %v", err)
+		}
+
+		moved, err := moveElement(src, dst)
+		require.NoError(t, err)
+		target, err := os.Readlink(dst)
+		require.NoError(t, err)
+		assert.Equal(t, "missing", target)
+		assert.Equal(t, filepath.Join(dir, "b", "test(1).txt"), moved)
+		requireContent(t, moved, "A")
+	})
+}
+
 // ------  Very specific utilities that are required for this test case file only
 
 // Helper function to setup model and perform copy/cut operation
@@ -454,6 +519,13 @@ func setupModelAndPerformOperation(t *testing.T, startDir string, useSelectMode 
 	verifyClipboardState(t, m, isCut, useSelectMode, selectedItemsCount)
 
 	return m
+}
+
+func requireContent(t *testing.T, path, content string) {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	require.NoError(t, err)
+	require.Equal(t, content, string(data))
 }
 
 func ensureOneProcessDone(t *testing.T, m *model) {
@@ -481,7 +553,9 @@ func cleanupWithRetry(t *testing.T, path, label string) {
 func TestRunFileProcessorMutex(t *testing.T) {
 	t.Run("The mutex mutexErrorModal must be locked before run processor ", func(t *testing.T) {
 		m := prepareLockUnlockTest(t)
-		finalizer := func(state processbar.ProcessState, reqID int) tea.Msg { return NewDeleteOperationMsg(state, reqID) }
+		finalizer := func(state processbar.ProcessState, reqID int) tea.Msg {
+			return NewDeleteOperationMsg(state, undo.Entry{}, reqID)
+		}
 		processor := func(items []string) (processbar.Process, []string) {
 			assert.False(t, m.mutexErrorModal.TryLock())
 			return processbar.NewProcess("1", "test", processbar.OpCopy, 10), []string{}
@@ -492,7 +566,9 @@ func TestRunFileProcessorMutex(t *testing.T) {
 	t.Run("The mutex mutexErrorModal must be unlocked after successful processing. We can see new Error modal window",
 		func(t *testing.T) {
 			m := prepareLockUnlockTest(t)
-			finalizer := func(state processbar.ProcessState, reqID int) tea.Msg { return NewDeleteOperationMsg(state, reqID) }
+			finalizer := func(state processbar.ProcessState, reqID int) tea.Msg {
+				return NewDeleteOperationMsg(state, undo.Entry{}, reqID)
+			}
 			processor := func(items []string) (processbar.Process, []string) {
 				assert.False(t, m.mutexErrorModal.TryLock())
 				process := processbar.NewProcess("1", "test", processbar.OpCopy, 10)
@@ -508,7 +584,9 @@ func TestRunFileProcessorMutex(t *testing.T) {
 	t.Run("Failed processing. we have todo files. mutexErrorModal must be locked. Waits user choice",
 		func(t *testing.T) {
 			m := prepareLockUnlockTest(t)
-			finalizer := func(state processbar.ProcessState, reqID int) tea.Msg { return NewDeleteOperationMsg(state, reqID) }
+			finalizer := func(state processbar.ProcessState, reqID int) tea.Msg {
+				return NewDeleteOperationMsg(state, undo.Entry{}, reqID)
+			}
 			processor := func(items []string) (processbar.Process, []string) {
 				assert.False(t, m.mutexErrorModal.TryLock())
 				process := processbar.NewProcess("1", "test", processbar.OpCopy, 10)
@@ -524,7 +602,9 @@ func TestRunFileProcessorMutex(t *testing.T) {
 	t.Run("The mutex mutexErrorModal must be unlocked after failed processing, when we haven't todo files",
 		func(t *testing.T) {
 			m := prepareLockUnlockTest(t)
-			finalizer := func(state processbar.ProcessState, reqID int) tea.Msg { return NewDeleteOperationMsg(state, reqID) }
+			finalizer := func(state processbar.ProcessState, reqID int) tea.Msg {
+				return NewDeleteOperationMsg(state, undo.Entry{}, reqID)
+			}
 			processor := func(items []string) (processbar.Process, []string) {
 				assert.False(t, m.mutexErrorModal.TryLock())
 				process := processbar.NewProcess("1", "test", processbar.OpCopy, 10)

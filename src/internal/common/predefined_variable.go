@@ -19,8 +19,10 @@ const (
 )
 
 const (
-	SameRenameWarnTitle   = "There is already a file or directory with that name"
-	SameRenameWarnContent = "This operation will override the existing file"
+	SameRenameWarnTitle        = "There is already a file or directory with that name"
+	SameRenameWarnContent      = "This operation will override the existing file"
+	SameRenameTrashWarnContent = "This operation will move the existing file to trash can."
+	RenameTrashFailedContent   = "The existing file could not be moved to the trash can. Confirming overwrites it."
 )
 
 const (

@@ -52,6 +52,8 @@ cut_items = ['x', '']
 paste_items = ['p', '']
 delete_items = ['d', '']
 permanently_delete_items = ['D', '']
+undo = ['u', '']
+redo = ['ctrl+r', '']
 
 #-- Archive Manipulation
 extract_file = ['ctrl+e', '']

@@ -234,6 +234,16 @@ func getData() []hotkeydata { //nolint: funlen // This should be self contained
 			hotkeyWorkType: globalType,
 		},
 		{
+			hotkey:         common.Hotkeys.Undo,
+			description:    "Undo the last file operation",
+			hotkeyWorkType: globalType,
+		},
+		{
+			hotkey:         common.Hotkeys.Redo,
+			description:    "Redo the last undone file operation",
+			hotkeyWorkType: globalType,
+		},
+		{
 			hotkey:         common.Hotkeys.CopyPath,
 			description:    "Copy current or selected file/directory paths",
 			hotkeyWorkType: globalType,
