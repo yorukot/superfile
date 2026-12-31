@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"charm.land/bubbles/v2/textinput"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -30,6 +31,7 @@ func TestHiddenFileHint(t *testing.T) {
 
 	dir := t.TempDir()
 	panel := testModel(0, 0, 0, BrowserMode, nil)
+	panel.SearchBar = textinput.New()
 	panel.Location = dir
 	panel.UpdateDimensions(60, 12)
 	render := func(showHidden bool) string {
@@ -61,6 +63,9 @@ func TestHiddenFileHint(t *testing.T) {
 	assert.NotContains(t, render(true), "hidden file")
 	assert.Equal(t, 3, panel.ElemCount())
 	panel.SearchBar.SetValue("env")
+	panel.SearchBar.Focus()
+	assert.Equal(t, "+1 hidden file", strings.TrimSpace(render(false)))
+	panel.SearchBar.Blur()
 	assert.Contains(t, render(false), "+1 hidden file (press ctrl+h to show)")
 	panel.SearchBar.SetValue("visible")
 	assert.NotContains(t, render(false), "hidden file")

@@ -110,6 +110,9 @@ func (m *Model) hiddenFileHint() string {
 		label = "hidden file"
 	}
 	text := fmt.Sprintf(" +%d %s", m.hiddenCount, label)
+	if m.SearchBar.Focused() {
+		return text
+	}
 	for _, key := range common.Hotkeys.ToggleDotFile {
 		if key == "" {
 			continue
