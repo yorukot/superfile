@@ -6,6 +6,7 @@ require (
 	charm.land/bubbles/v2 v2.2.1
 	charm.land/bubbletea/v2 v2.1.2
 	charm.land/lipgloss/v2 v2.1.1
+	filippo.io/age v1.3.1
 	github.com/adrg/xdg v0.5.3
 	github.com/alecthomas/chroma/v2 v2.27.0
 	github.com/atotto/clipboard v0.1.4
@@ -28,6 +29,7 @@ require (
 require github.com/charmbracelet/lipgloss v0.10.0 // indirect
 
 require (
+	filippo.io/hpke v0.4.0 // indirect
 	github.com/Unpackerr/iso9660 v0.0.3 // indirect
 	github.com/cavaliergopher/cpio v1.0.1 // indirect
 	github.com/cavaliergopher/rpm v1.3.0 // indirect

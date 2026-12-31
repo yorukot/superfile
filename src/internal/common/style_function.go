@@ -155,6 +155,21 @@ func GenerateNewFileTextInput() textinput.Model {
 	return t
 }
 
+// GeneratePasswordTextInput generates a password text input with masking
+func GeneratePasswordTextInput() textinput.Model {
+	t := textinput.New()
+	t.Prompt = ""
+	t.Placeholder = "Enter password"
+	setTextInputStyles(&t, ModalStyle, ModalStyle)
+	t.EchoMode = textinput.EchoPassword
+	t.EchoCharacter = '•'
+	t.Focus()
+	t.CharLimit = 256
+	//nolint:mnd // modal width minus padding
+	t.SetWidth(ModalWidth - 10)
+	return t
+}
+
 func GenerateRenameTextInput(width int, cursorPos int, defaultValue string) textinput.Model {
 	ti := textinput.New()
 	ti.Prompt = FilePanelCursorStyle.Render(icon.Cursor + " ")
