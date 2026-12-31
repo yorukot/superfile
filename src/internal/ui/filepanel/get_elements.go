@@ -15,6 +15,7 @@ import (
 // our unit_test TestReturnDirElement
 // getDirectoryElements returns the directory elements for the panel's current location
 func (m *Model) getDirectoryElements(displayDotFile bool) []Element {
+	m.hiddenCount = 0
 	dirEntries, err := os.ReadDir(m.Location)
 	if err != nil {
 		slog.Error("Error while returning folder elements", "error", err)
@@ -24,7 +25,11 @@ func (m *Model) getDirectoryElements(displayDotFile bool) []Element {
 	dirEntries = slices.DeleteFunc(dirEntries, func(e os.DirEntry) bool {
 		// Entries not needed to be considered
 		_, err := e.Info()
-		return err != nil || (strings.HasPrefix(e.Name(), ".") && !displayDotFile)
+		if err == nil && !displayDotFile && strings.HasPrefix(e.Name(), ".") {
+			m.hiddenCount++
+			return true
+		}
+		return err != nil
 	})
 
 	// No files/directories to process
@@ -36,6 +41,7 @@ func (m *Model) getDirectoryElements(displayDotFile bool) []Element {
 
 // getDirectoryElementsBySearch returns filtered directory elements based on search string
 func (m *Model) getDirectoryElementsBySearch(displayDotFile bool) []Element {
+	m.hiddenCount = 0
 	searchString := m.SearchBar.Value()
 	items, err := os.ReadDir(m.Location)
 	if err != nil {
@@ -45,6 +51,7 @@ func (m *Model) getDirectoryElementsBySearch(displayDotFile bool) []Element {
 
 	folderElementMap := map[string]os.DirEntry{}
 	fileAndDirectories := []string{}
+	var hiddenNames []string
 
 	for _, item := range items {
 		fileInfo, err := item.Info()
@@ -52,11 +59,16 @@ func (m *Model) getDirectoryElementsBySearch(displayDotFile bool) []Element {
 			continue
 		}
 		if !displayDotFile && strings.HasPrefix(fileInfo.Name(), ".") {
+			hiddenNames = append(hiddenNames, item.Name())
 			continue
 		}
 
 		fileAndDirectories = append(fileAndDirectories, item.Name())
 		folderElementMap[item.Name()] = item
+	}
+	// Count hidden matches without changing the visible search results.
+	if len(hiddenNames) > 0 {
+		m.hiddenCount = len(utils.FzfSearch(searchString, hiddenNames))
 	}
 	if len(fileAndDirectories) == 0 {
 		return nil
@@ -96,6 +108,11 @@ func (m *Model) UpdateElementsIfNeeded(force bool, displayDotFile bool) {
 		// For hover to file on first time loading
 		if m.TargetFile != "" {
 			m.applyTargetFileCursor()
+		}
+
+		// The hint can take a row previously occupied by the cursor.
+		if m.hiddenCount > 0 {
+			m.scrollToCursor(m.GetCursor())
 		}
 
 		// If cursor becomes invalid due to element update, reset
