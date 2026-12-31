@@ -2,6 +2,7 @@ package utils
 
 import (
 	"bufio"
+	"bytes"
 	"errors"
 	"fmt"
 	"io"
@@ -11,6 +12,7 @@ import (
 	"reflect"
 	"runtime"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/adrg/xdg"
 	"github.com/pelletier/go-toml/v2"
@@ -277,6 +279,7 @@ func ReadFileContent(filepath string, maxLineLength int, previewLine int) (strin
 
 	reader := transform.NewReader(file, unicode.BOMOverride(unicode.UTF8.NewDecoder()))
 	scanner := bufio.NewScanner(reader)
+	scanner.Split(scanPreviewLines())
 	lineCount := 0
 	for scanner.Scan() {
 		line := scanner.Text()
@@ -293,6 +296,35 @@ func ReadFileContent(filepath string, maxLineLength int, previewLine int) (strin
 	}
 	// returns the first non-EOF error that was encountered by the [Scanner]
 	return resultBuilder.String(), scanner.Err()
+}
+
+func scanPreviewLines() bufio.SplitFunc {
+	skipping := false
+	return func(data []byte, atEOF bool) (int, []byte, error) {
+		if skipping {
+			if i := bytes.IndexByte(data, '\n'); i >= 0 {
+				skipping = false
+				return i + 1, nil, nil
+			}
+			return len(data), nil, nil
+		}
+		advance, token, err := bufio.ScanLines(data, atEOF)
+		if advance == 0 && token == nil && err == nil && len(data) >= bufio.MaxScanTokenSize {
+			skipping = true
+			chunk := data[:bufio.MaxScanTokenSize]
+			cut := len(chunk)
+			for i := len(chunk) - 1; i >= 0 && i >= len(chunk)-utf8.UTFMax; i-- {
+				if utf8.RuneStart(chunk[i]) {
+					if !utf8.FullRune(chunk[i:]) {
+						cut = i
+					}
+					break
+				}
+			}
+			return len(data), chunk[:cut], nil
+		}
+		return advance, token, err
+	}
 }
 
 // expandTabs replaces tabs with spaces up to the next tab stop. line should be a

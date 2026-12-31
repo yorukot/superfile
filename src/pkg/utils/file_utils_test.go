@@ -1,12 +1,14 @@
 package utils
 
 import (
+	"bufio"
 	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/adrg/xdg"
 	"github.com/pelletier/go-toml/v2"
@@ -491,6 +493,20 @@ func TestReadFileContent(t *testing.T) {
 			previewLine:   5,
 			expected:      "a   01\n",
 		},
+		{
+			name:          "line longer than scanner buffer",
+			content:       []byte(strings.Repeat("x", 100000) + "\nline2\nline3"),
+			maxLineLength: 5,
+			previewLine:   5,
+			expected:      "xxxxx\nline2\nline3\n",
+		},
+		{
+			name:          "long line without trailing newline",
+			content:       []byte("ab\n" + strings.Repeat("y", 200000)),
+			maxLineLength: 3,
+			previewLine:   5,
+			expected:      "ab\nyyy\n",
+		},
 	}
 
 	for i, tt := range testdata {
@@ -548,4 +564,16 @@ func TestReadFileContentBOMHandling(t *testing.T) {
 		"Content should start with expected text, got: %q", result)
 	assert.NotContains(t, result, "\uFEFF",
 		"BOM character should be removed from output: %q", result)
+}
+
+func TestScanPreviewLinesKeepsWholeRunes(t *testing.T) {
+	data := []byte("a" + strings.Repeat("é", 40000))
+	require.False(t, utf8.Valid(data[:bufio.MaxScanTokenSize]))
+
+	advance, token, err := scanPreviewLines()(data, false)
+
+	require.NoError(t, err)
+	assert.Equal(t, len(data), advance)
+	assert.True(t, utf8.Valid(token))
+	assert.Equal(t, bufio.MaxScanTokenSize-1, len(token))
 }
