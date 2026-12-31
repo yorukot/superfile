@@ -2,6 +2,7 @@ package internal
 
 import (
 	"archive/zip"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -99,6 +100,10 @@ func TestZipSources(t *testing.T) {
 
 			err = zipSources(sources, totalFiles, targetZip, &processBar)
 
+			if tt.expectErrorValidate {
+				require.Error(t, err, "zipSources should return error")
+				return
+			}
 			require.NoError(t, err, "zipSources should not return error")
 
 			zipReader, err := zip.OpenReader(targetZip)
@@ -141,6 +146,56 @@ func validateZipExtraction(t *testing.T, zipReader *zip.ReadCloser, expectedFile
 	}
 }
 
+// checkingProcessBar runs a hook synchronously when a process update is sent, so a test
+// can observe the archive at the moment the completion update is sent.
+type checkingProcessBar struct {
+	*processbar.Model
+	onUpdate func(p processbar.Process)
+}
+
+func (b *checkingProcessBar) SendUpdateProcessMsg(p processbar.Process, blockingSend bool) error {
+	b.onUpdate(p)
+	return b.Model.SendUpdateProcessMsg(p, blockingSend)
+}
+
+func TestZipSourcesReportsSuccessAfterArchiveClosed(t *testing.T) {
+	processBar := processbar.New()
+	processBar.ListenForChannelUpdates()
+	t.Cleanup(processBar.SendStopListeningMsgBlocking)
+	tempDir := t.TempDir()
+	srcDir := filepath.Join(tempDir, "srcdir")
+	utils.SetupDirectories(t, srcDir)
+	const fileCount = 100
+	for i := range fileCount {
+		filePath := filepath.Join(srcDir, fmt.Sprintf("file%03d.txt", i))
+		utils.SetupFilesWithData(t, []byte("payload"), filePath)
+	}
+	targetZip := filepath.Join(tempDir, "out.zip")
+
+	// The moment the process is reported Successful the archive on disk must already be
+	// a valid zip: the hook runs when the completion update is sent, not later when a
+	// listener gets around to reading it.
+	reportedSuccess := false
+	checking := &checkingProcessBar{
+		Model: &processBar,
+		onUpdate: func(p processbar.Process) {
+			if p.State != processbar.Successful {
+				return
+			}
+			reportedSuccess = true
+			zipReader, err := zip.OpenReader(targetZip)
+			require.NoError(t, err, "archive must be a valid zip when compression is reported successful")
+			require.NoError(t, zipReader.Close())
+		},
+	}
+
+	totalFiles, err := validateCompressOperation([]string{srcDir})
+	require.NoError(t, err)
+	require.Equal(t, fileCount, totalFiles)
+	require.NoError(t, zipSources([]string{srcDir}, totalFiles, targetZip, checking))
+	require.True(t, reportedSuccess, "compression must report a completion update")
+}
+
 func TestZipSourcesInvalidTarget(t *testing.T) {
 	processBar := processbar.New()
 	processBar.ListenForChannelUpdates()
@@ -153,8 +208,51 @@ func TestZipSourcesInvalidTarget(t *testing.T) {
 	invalidTarget := "/invalid/path/test.zip"
 	totalFiles, err := validateCompressOperation([]string{testFile})
 	require.NoError(t, err, "valid source generates error on validation")
-	err = zipSources([]string{testFile}, totalFiles, invalidTarget, &processBar)
+
+	var finalState processbar.ProcessState = -1
+	var finalErrMsg string
+	checking := &checkingProcessBar{
+		Model: &processBar,
+		onUpdate: func(p processbar.Process) {
+			finalState = p.State
+			finalErrMsg = p.ErrorMsg
+		},
+	}
+	err = zipSources([]string{testFile}, totalFiles, invalidTarget, checking)
 	require.Error(t, err, "zipSources should return error for invalid target")
+	require.Equal(t, processbar.Failed, finalState, "failed target must finalize the process")
+	require.NotEmpty(t, finalErrMsg, "failed target must report the error")
+}
+
+func TestZipSourcesReturnsErrorWhenSourceDisappears(t *testing.T) {
+	processBar := processbar.New()
+	processBar.ListenForChannelUpdates()
+	t.Cleanup(processBar.SendStopListeningMsgBlocking)
+	tempDir := t.TempDir()
+	keep := filepath.Join(tempDir, "keep.txt")
+	gone := filepath.Join(tempDir, "gone.txt")
+	utils.SetupFilesWithData(t, []byte("keep"), keep)
+	utils.SetupFilesWithData(t, []byte("gone"), gone)
+	totalFiles, err := validateCompressOperation([]string{keep, gone})
+	require.NoError(t, err)
+	require.NoError(t, os.Remove(gone))
+
+	targetZip := filepath.Join(tempDir, "out.zip")
+	var finalState processbar.ProcessState = -1
+	var finalErrMsg string
+	checking := &checkingProcessBar{
+		Model: &processBar,
+		onUpdate: func(p processbar.Process) {
+			finalState = p.State
+			finalErrMsg = p.ErrorMsg
+		},
+	}
+	err = zipSources([]string{keep, gone}, totalFiles, targetZip, checking)
+	require.Error(t, err, "zipSources should return an error when a source disappears")
+	require.Equal(t, processbar.Failed, finalState, "failed source walk must finalize the process")
+	require.NotEmpty(t, finalErrMsg, "failed source walk must report the error")
+	_, statErr := os.Stat(targetZip)
+	require.True(t, os.IsNotExist(statErr), "failed compression must remove the partial archive")
 }
 
 func TestGetZipArchiveName(t *testing.T) {

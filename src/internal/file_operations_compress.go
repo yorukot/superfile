@@ -83,7 +83,17 @@ func (m *model) getCompressSelectedFilesCmd() tea.Cmd {
 	}
 }
 
-func zipSources(sources []string, totalFiles int, target string, processBar *processbar.Model) error {
+// Process bar operations used by zipSources. *processbar.Model satisfies it; tests wrap
+// the model to observe the moment a process update is sent.
+type compressProcessBar interface {
+	SendAddProcessMsg(
+		currentFile string, operation processbar.OperationType, total int, blockingSend bool,
+	) (processbar.Process, error)
+	SendUpdateProcessMsg(p processbar.Process, blockingSend bool) error
+	TrySendingUpdateProcessMsg(p processbar.Process)
+}
+
+func zipSources(sources []string, totalFiles int, target string, processBar compressProcessBar) error {
 	var err error
 
 	p, err := processBar.SendAddProcessMsg(filepath.Base(target), processbar.OpCompress, totalFiles, true)
@@ -104,13 +114,51 @@ func zipSources(sources []string, totalFiles int, target string, processBar *pro
 
 	f, err := os.Create(target)
 	if err != nil {
+		p.State = processbar.Failed
+		p.ErrorMsg = err.Error()
+		p.DoneTime = time.Now()
+		pSendErr := processBar.SendUpdateProcessMsg(p, true)
+		if pSendErr != nil {
+			slog.Error("Error sending process update", "error", pSendErr)
+		}
 		return err
 	}
-	defer f.Close()
 	writer := zip.NewWriter(f)
-	defer writer.Close()
 
-	zipSourcesCore(sources, processBar, &p, writer)
+	walkErr := zipSourcesCore(sources, processBar, &p, writer)
+	if walkErr != nil {
+		p.State = processbar.Failed
+		p.ErrorMsg = walkErr.Error()
+	}
+
+	// Close the archive before reporting completion. zip.Writer.Close writes the
+	// central directory, so until it and the file close have returned the archive
+	// on disk is not a valid zip. Reporting success first lets a caller that reacts
+	// to the completion update open a half-written archive.
+	resultErr := walkErr
+	if err := writer.Close(); err != nil {
+		slog.Error("Error closing zip writer", "error", err)
+		p.State = processbar.Failed
+		if resultErr == nil {
+			p.ErrorMsg = err.Error()
+			resultErr = err
+		}
+	}
+	if err := f.Close(); err != nil {
+		slog.Error("Error closing zip file", "error", err)
+		p.State = processbar.Failed
+		if resultErr == nil {
+			p.ErrorMsg = err.Error()
+			resultErr = err
+		}
+	}
+	if resultErr != nil {
+		// A failed compression leaves a partial archive; remove it after both closes
+		// have returned so the user is not left with a broken zip on disk.
+		if err := os.Remove(target); err != nil && !os.IsNotExist(err) {
+			slog.Error("Error removing incomplete archive", "error", err)
+		}
+	}
 
 	if p.State != processbar.Failed {
 		// TODO: User p.SetSuccessful(), p.SetFailed()
@@ -122,11 +170,11 @@ func zipSources(sources []string, totalFiles int, target string, processBar *pro
 	if pSendErr != nil {
 		slog.Error("Error sending process update", "error", pSendErr)
 	}
-	return nil
+	return resultErr
 }
 
-func zipSourcesCore(sources []string, processBar *processbar.Model,
-	p *processbar.Process, writer *zip.Writer) {
+func zipSourcesCore(sources []string, processBar compressProcessBar,
+	p *processbar.Process, writer *zip.Writer) error {
 	for _, src := range sources {
 		srcParentDir := filepath.Dir(src)
 		err := filepath.Walk(src, func(path string, info os.FileInfo, err error) error {
@@ -150,10 +198,10 @@ func zipSourcesCore(sources []string, processBar *processbar.Model,
 		})
 		if err != nil {
 			slog.Error("Error while zip file", "error", err)
-			p.State = processbar.Failed
-			break
+			return err
 		}
 	}
+	return nil
 }
 
 func writeZipFile(path string, relPath string, info os.FileInfo, writer *zip.Writer) error {
