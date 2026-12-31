@@ -131,6 +131,9 @@ func (m *Model) GetFilePreviewCmd(forcePreviewRender bool) tea.Cmd {
 
 func (m *Model) ToggleDotFile() {
 	m.DisplayDotFiles = !m.DisplayDotFiles
+	for i := range m.FilePanels {
+		m.FilePanels[i].FreezeRange()
+	}
 	m.UpdateFilePanelsIfNeeded(true)
 }
 

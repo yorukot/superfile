@@ -7,6 +7,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/yorukot/superfile/src/internal/common"
 	"github.com/yorukot/superfile/src/internal/ui/filepanel"
 	"github.com/yorukot/superfile/src/internal/ui/metadata"
 	"github.com/yorukot/superfile/src/internal/ui/notify"
@@ -84,6 +85,11 @@ func NewDeleteOperationMsg(state processbar.ProcessState, reqID int) DeleteOpera
 }
 
 func (msg DeleteOperationMsg) ApplyToModel(m *model) tea.Cmd {
+	if common.Config.VimMotions {
+		// The selection is gone since the delete was confirmed, and there can be a new one
+		m.fileModel.UpdateFilePanelsIfNeeded(true)
+		return nil
+	}
 	// Remove selection
 	m.getFocusedFilePanel().ResetSelected()
 	return nil

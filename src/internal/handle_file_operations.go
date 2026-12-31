@@ -144,6 +144,9 @@ func (m *model) panelItemRename() {
 
 func (m *model) getDeleteCmd(permDelete bool) tea.Cmd {
 	panel := m.getFocusedFilePanel()
+	if common.Config.VimMotions {
+		defer panel.EndVimSelection()
+	}
 	if panel.Empty() {
 		return nil
 	}

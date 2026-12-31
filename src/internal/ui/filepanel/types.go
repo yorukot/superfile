@@ -44,6 +44,15 @@ type Model struct {
 	columns            []columnDefinition // columns for rendering
 	// key is directory location
 	dirSizes map[string]dirSizeEntry
+
+	// State of the Vim motions, see vim.go
+	vimCmd vimCommand
+	// Location where a Vim range selection starts, empty if there is none
+	visualAnchor string
+	// The range was selected by an operator like 3dd, not by v
+	rangeByOperator bool
+	// The range was started by v, but doesn't follow the cursor anymore
+	rangeFrozen bool
 }
 
 // State of a directory size calculation started by the user

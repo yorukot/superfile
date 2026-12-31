@@ -145,6 +145,7 @@ func (m *Model) EmptyOrInvalid() bool {
 
 func (m *Model) ToggleReverseSort() {
 	m.SortReversed = !m.SortReversed
+	m.FreezeRange()
 }
 
 // SetCursorPosition sets cursor and updates renderIndex accordingly.

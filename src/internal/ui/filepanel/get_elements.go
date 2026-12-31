@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/yorukot/superfile/src/internal/common"
 	"github.com/yorukot/superfile/src/pkg/utils"
 )
 
@@ -100,7 +101,13 @@ func (m *Model) UpdateElementsIfNeeded(force bool, displayDotFile bool) {
 
 		// If cursor becomes invalid due to element update, reset
 		if m.ValidateCursorAndRenderIndex() != nil {
-			m.scrollToCursor(0)
+			if common.Config.VimMotions && !m.SearchBar.Focused() {
+				// Like in Vim, stay at the end after the last items were deleted
+				m.renderIndex = 0
+				m.scrollToCursor(m.clampToElements(m.cursor))
+			} else {
+				m.scrollToCursor(0)
+			}
 		}
 	}
 }
