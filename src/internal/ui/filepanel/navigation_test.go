@@ -189,6 +189,55 @@ func TestPgUpDown(t *testing.T) {
 	}
 }
 
+func TestListTopBottom(t *testing.T) {
+	testdata := []struct {
+		name           string
+		panel          Model
+		top            bool
+		expectedCursor int
+		expectedRender int
+	}{
+		{
+			name:           "Top moves to first item",
+			panel:          testModelWithElemCount(10, 4, 12, 20),
+			top:            true,
+			expectedCursor: 0,
+			expectedRender: 0,
+		},
+		{
+			name:           "Bottom moves to last item and follows it",
+			panel:          testModelWithElemCount(10, 4, 12, 20),
+			expectedCursor: 19,
+			expectedRender: 8,
+		},
+		{
+			name:           "Top on empty panel is a no-op",
+			panel:          testModelWithElemCount(0, 0, 12, 0),
+			top:            true,
+			expectedCursor: 0,
+			expectedRender: 0,
+		},
+		{
+			name:           "Bottom on empty panel is a no-op",
+			panel:          testModelWithElemCount(0, 0, 12, 0),
+			expectedCursor: 0,
+			expectedRender: 0,
+		},
+	}
+
+	for _, tt := range testdata {
+		t.Run(tt.name, func(t *testing.T) {
+			if tt.top {
+				tt.panel.ListTop()
+			} else {
+				tt.panel.ListBottom()
+			}
+			assert.Equal(t, tt.expectedCursor, tt.panel.GetCursor())
+			assert.Equal(t, tt.expectedRender, tt.panel.GetRenderIndex())
+		})
+	}
+}
+
 func TestItemSelectUpDown(t *testing.T) {
 	testdata := []struct {
 		name             string

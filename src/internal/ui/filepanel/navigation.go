@@ -62,6 +62,20 @@ func (m *Model) PgDown() {
 	m.pageScrollBy(m.getPageScrollSize())
 }
 
+// ListTop moves the cursor to the first item without wrapping.
+func (m *Model) ListTop() {
+	if !m.Empty() {
+		m.scrollToCursor(0)
+	}
+}
+
+// ListBottom moves the cursor to the last item without wrapping.
+func (m *Model) ListBottom() {
+	if !m.Empty() {
+		m.scrollToCursor(m.ElemCount() - 1)
+	}
+}
+
 // Handles the action of selecting an item in the file panel upwards. (only work on select mode)
 // This basically just toggles the "selected" status of element that is pointed by the cursor
 // and then moves the cursor up
