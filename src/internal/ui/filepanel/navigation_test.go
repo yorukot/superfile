@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/yorukot/superfile/src/internal/common"
 )
@@ -439,6 +440,32 @@ func TestPageScrollSizeConfig(t *testing.T) {
 
 			assert.Equal(t, tt.expectedCursor, m.GetCursor(),
 				"Cursor position should match expected after PgUp/PgDown")
+		})
+	}
+}
+
+func TestCanScroll(t *testing.T) {
+	// PanelElementHeight depends on the height the panel was given; ask a probe model for it
+	// instead of hardcoding the layout constants here.
+	probe := testModel(0, 0, common.MinimumHeight, BrowserMode, nil)
+	visible := probe.PanelElementHeight()
+	require.Positive(t, visible, "precondition: the panel shows at least one row")
+
+	testdata := []struct {
+		name      string
+		elemCount int
+		expected  bool
+	}{
+		{name: "Empty panel cannot scroll", elemCount: 0, expected: false},
+		{name: "Listing one row short of filling the panel", elemCount: visible - 1, expected: false},
+		{name: "Listing exactly filling the panel", elemCount: visible, expected: false},
+		{name: "Listing one row longer than the panel", elemCount: visible + 1, expected: true},
+	}
+
+	for _, tt := range testdata {
+		t.Run(tt.name, func(t *testing.T) {
+			m := testModelWithElemCount(0, 0, common.MinimumHeight, tt.elemCount)
+			assert.Equal(t, tt.expected, m.CanScroll())
 		})
 	}
 }

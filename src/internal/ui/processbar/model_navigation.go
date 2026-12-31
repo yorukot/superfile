@@ -47,6 +47,13 @@ func (m *Model) cntRenderableProcess() int {
 	return cntRenderableProcess(footerHeight)
 }
 
+// CanScroll reports whether the process bar holds more processes than it can render at
+// once, so moving the cursor actually reveals something new. It is false while every
+// process still fits in the footer.
+func (m *Model) CanScroll() bool {
+	return m.cntProcesses() > m.cntRenderableProcess()
+}
+
 func cntRenderableProcess(footerHeight int) int {
 	// We can render one process in three lines
 	// And last process in two or three lines ( with/without a line separtor)
