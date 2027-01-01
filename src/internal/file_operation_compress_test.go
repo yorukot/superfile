@@ -39,14 +39,14 @@ func TestZipSources(t *testing.T) {
 				return []string{testDir1, testDir2}, nil
 			},
 
-			// End for directory is always "/" regardless of windows and linux for zipReader library
+			// ZIP entry names must use forward slashes per APPNOTE 4.4.17.1 on all platforms.
 			expectedFiles: map[string]string{
-				"testdir1/":                                      "",
-				filepath.Join("testdir1", "file1.txt"):           "Content of file1",
-				filepath.Join("testdir1", "subdir") + "/":        "",
-				filepath.Join("testdir1", "subdir", "file2.txt"): "Content of file2",
-				"testdir2/":                            "",
-				filepath.Join("testdir2", "file3.txt"): "Content of file3",
+				"testdir1/":                 "",
+				"testdir1/file1.txt":        "Content of file1",
+				"testdir1/subdir/":          "",
+				"testdir1/subdir/file2.txt": "Content of file2",
+				"testdir2/":                 "",
+				"testdir2/file3.txt":        "Content of file3",
 			},
 			expectErrorValidate: false,
 		},
@@ -114,6 +114,7 @@ func validateZipExtraction(t *testing.T, zipReader *zip.ReadCloser, expectedFile
 
 	foundFiles := make(map[string]string)
 	for _, file := range zipReader.File {
+		require.NotContains(t, file.Name, `\`, "ZIP entry name %s must not contain backslashes", file.Name)
 		foundFiles[file.Name] = ""
 		if !strings.HasSuffix(file.Name, "/") {
 			rc, err := file.Open()
@@ -124,6 +125,10 @@ func validateZipExtraction(t *testing.T, zipReader *zip.ReadCloser, expectedFile
 			require.NoError(t, err, "should be able to read file %s", file.Name)
 
 			foundFiles[file.Name] = string(content)
+
+			fsFile, err := zipReader.Open(file.Name)
+			require.NoError(t, err, "should be able to open file %s via fs.FS", file.Name)
+			fsFile.Close()
 		}
 	}
 

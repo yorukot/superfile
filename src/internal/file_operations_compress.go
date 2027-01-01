@@ -162,7 +162,7 @@ func writeZipFile(path string, relPath string, info os.FileInfo, writer *zip.Wri
 		return err
 	}
 	header.Method = zip.Deflate
-	header.Name = relPath
+	header.Name = filepath.ToSlash(relPath)
 	if info.IsDir() {
 		header.Name += "/"
 	}
