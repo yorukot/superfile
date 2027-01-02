@@ -17,6 +17,7 @@
 confirm = ['enter', 'right', 'l']
 cd_quit = ['Q', '']
 quit = ['q', 'esc']
+suspend = ['ctrl+z', '']
 
 #-- Navigation
 list_down = ['down', 'j']

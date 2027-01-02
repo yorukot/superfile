@@ -123,6 +123,7 @@ type HotkeysType struct {
 	Confirm []string `toml:"confirm" comment:"=================================================================================================\nGlobal hotkeys (cannot conflict with other hotkeys)"`
 	Quit    []string `toml:"quit"`
 	CdQuit  []string `toml:"cd_quit"`
+	Suspend []string `toml:"suspend"`
 
 	// movement
 	ListUp   []string `toml:"list_up"   comment:"movement"`

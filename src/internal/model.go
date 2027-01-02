@@ -78,6 +78,7 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.MouseMsg:
 		m.handleMouseMsg(msg)
 	case tea.KeyPressMsg:
+		m.suspendKeyConsumed = false
 		inputCmd = m.handleKeyInput(msg)
 
 	// Has to handle zoxide messages separately as they could be generated via
@@ -100,7 +101,9 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 
 	// This is needed for blink, etc to work
-	panelCmd = m.updateComponentState(msg)
+	if !m.suspendKeyConsumed {
+		panelCmd = m.updateComponentState(msg)
+	}
 
 	m.updateModelStateAfterMsg()
 	filePreviewCmd = m.fileModel.GetFilePreviewCmd(false)
@@ -294,6 +297,10 @@ func (m *model) handleKeyInput(msg tea.KeyPressMsg) tea.Cmd {
 	var cmd tea.Cmd
 	cdOnQuit := common.Config.CdOnQuit
 	switch {
+	// Must be at the top so it can trigger with modals open
+	case slices.Contains(common.Hotkeys.Suspend, msg.String()):
+		m.suspendKeyConsumed = true
+		cmd = tea.Suspend
 	case m.spfError.IsOpen():
 		cmd = m.spfErrorModelOpenKey(msg.String())
 	case m.typingModal.open:
