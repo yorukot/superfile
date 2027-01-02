@@ -82,6 +82,7 @@ type model struct {
 	toggleFooter         bool
 	firstLoadingComplete bool
 	firstUse             bool
+	suspendKeyConsumed   bool
 
 	// This entirely disables metadata fetching. Used in test model
 	disableMetadata bool
