@@ -28,6 +28,8 @@ func isKittyCapable() bool {
 		"kitty",
 		"Konsole",
 		"WarpTerminal",
+		"xterm-witty",
+		"witty",
 	}
 
 	for _, knownTerm := range knownTerminals {
