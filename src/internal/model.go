@@ -294,6 +294,9 @@ func (m *model) handleKeyInput(msg tea.KeyPressMsg) tea.Cmd {
 	var cmd tea.Cmd
 	cdOnQuit := common.Config.CdOnQuit
 	switch {
+	// Must be at the top so it can trigger with modals open
+	case slices.Contains(common.Hotkeys.Suspend, msg.String()):
+		cmd = tea.Suspend
 	case m.spfError.IsOpen():
 		cmd = m.spfErrorModelOpenKey(msg.String())
 	case m.typingModal.open:
